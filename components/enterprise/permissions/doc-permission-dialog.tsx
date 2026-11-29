@@ -38,7 +38,7 @@ export function DocPermissionDialog({
 
   // 邀请/授权新成员表单态
   const [selectedUserId, setSelectedUserId] = useState<string>("");
-  const [selectedRole, setSelectedRole] = useState<"editor" | "commenter" | "viewer">("editor");
+  const [selectedRole, setSelectedRole] = useState<"editor" | "viewer">("editor");
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -176,9 +176,6 @@ export function DocPermissionDialog({
           >
             <option value="editor">
               {t({ id: "Enterprise.Permission.Editor", message: "Can Edit" })}
-            </option>
-            <option value="commenter">
-              {t({ id: "Enterprise.Permission.Commenter", message: "Can Comment" })}
             </option>
             <option value="viewer">
               {t({ id: "Enterprise.Permission.Viewer", message: "Can View" })}

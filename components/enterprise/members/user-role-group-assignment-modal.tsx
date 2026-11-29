@@ -40,7 +40,7 @@ interface Props {
 interface UserDocPermItem {
   docId: string;
   docName: string;
-  permission: "editor" | "commenter" | "viewer";
+  permission: "editor" | "viewer";
 }
 
 export function UserRoleGroupAssignmentModal({
@@ -151,7 +151,7 @@ export function UserRoleGroupAssignmentModal({
     }
   };
 
-  const handleUpdateDocRole = async (docId: string, role: "editor" | "commenter" | "viewer") => {
+  const handleUpdateDocRole = async (docId: string, role: "editor" | "viewer") => {
     try {
       await setDocumentPermission(docId, userId, role);
       setDocPerms((prev) =>
@@ -355,15 +355,12 @@ export function UserRoleGroupAssignmentModal({
                         <select
                           value={dp.permission}
                           onChange={(e) =>
-                            handleUpdateDocRole(dp.docId, e.target.value as "editor" | "commenter" | "viewer")
+                            handleUpdateDocRole(dp.docId, e.target.value as "editor" | "viewer")
                           }
-                          className="text-xs bg-background border border-border rounded px-2 py-1 focus:ring-1 focus:ring-primary"
+                          className="text-xs bg-background border border-border rounded-lg px-2 py-1 focus:ring-1 focus:ring-primary cursor-pointer"
                         >
                           <option value="editor">
                             {t({ id: "Enterprise.Permission.Editor", message: "Can Edit" })}
-                          </option>
-                          <option value="commenter">
-                            {t({ id: "Enterprise.Permission.Commenter", message: "Can Comment" })}
                           </option>
                           <option value="viewer">
                             {t({ id: "Enterprise.Permission.Viewer", message: "Can View" })}

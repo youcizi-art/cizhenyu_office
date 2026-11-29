@@ -39,7 +39,7 @@ export function PermissionInspector() {
     }
   };
 
-  const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "comment", "upload", "download", "share"];
+  const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "upload", "download", "share"];
 
   return (
     <div className="space-y-4">

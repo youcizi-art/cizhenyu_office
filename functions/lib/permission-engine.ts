@@ -25,12 +25,12 @@ interface TargetDocInfo {
   tags: string[];
 }
 
-const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "comment", "upload", "download", "share"];
+const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "upload", "download", "share"];
 
 /**
  * 核心四维权限判定引擎
  * 维度优先级 (高 -> 低):
- * 1. document (具体文档级别)
+ * 1. document (具体文档级别，单用户单文档最高优先级覆盖)
  * 2. category (分类级别，新创建文档自动继承该分类规则)
  * 3. tag (标签级别，新创建文档自动继承该标签规则)
  * 4. file_type (文件类型级别，如 docx/xlsx/md/pdf/image)
@@ -86,10 +86,8 @@ export async function resolveUserEffectivePermissions(
     let allowedByDirect: DocumentAction[] = [];
     if (permLevel === "owner" || permLevel === "editor") {
       allowedByDirect = ALL_ACTIONS;
-    } else if (permLevel === "commenter") {
-      allowedByDirect = ["view", "comment", "download"];
-    } else if (permLevel === "viewer") {
-      allowedByDirect = ["view", "comment"];
+    } else if (permLevel === "viewer" || permLevel === "commenter") {
+      allowedByDirect = ["view"];
     }
 
     const actions = allowedByDirect.filter((act) => supportedCaps.has(act));
@@ -131,11 +129,11 @@ export async function resolveUserEffectivePermissions(
   const groupIds = userGroups.map((g) => g.role_group_id);
 
   // 如果没有加入任何自定义角色组，系统角色默认基线：
-  // member: view, edit, comment, upload, download, share
-  // viewer: view, comment (禁止 download, share, edit)
+  // member: view, edit, upload, download, share
+  // viewer: view (只读查看)
   if (groupIds.length === 0) {
     const isViewer = user.role === "viewer";
-    const baseAllowed: DocumentAction[] = isViewer ? ["view", "comment"] : ALL_ACTIONS;
+    const baseAllowed: DocumentAction[] = isViewer ? ["view"] : ALL_ACTIONS;
     const actions = baseAllowed.filter((act) => supportedCaps.has(act));
 
     const details = {} as Record<DocumentAction, ResolvedPermissionDetail>;

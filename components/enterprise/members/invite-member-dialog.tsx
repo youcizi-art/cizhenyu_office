@@ -24,6 +24,10 @@ import {
 import { toast } from "sonner";
 import { DocumentSelectorModal } from "@/components/enterprise/permissions/document-selector-modal";
 import { DocumentMeta } from "@/lib/api";
+import {
+  MemberDocPermissionsEditor,
+  MemberDocOverrideItem,
+} from "./member-doc-permissions-editor";
 
 interface InviteMemberDialogProps {
   isOpen: boolean;
@@ -31,12 +35,6 @@ interface InviteMemberDialogProps {
   onSuccess: (member: EnterpriseUser) => void;
   canGrantAdmin: boolean;
   editUser?: EnterpriseUser | null;
-}
-
-interface CustomDocPerm {
-  docId: string;
-  docName: string;
-  permission: "editor" | "commenter" | "viewer";
 }
 
 export function InviteMemberDialog({
@@ -65,7 +63,7 @@ export function InviteMemberDialog({
   const [groupsLoading, setGroupsLoading] = useState(false);
 
   // 单文档独立权限分配（最高优先级）
-  const [customDocPerms, setCustomDocPerms] = useState<CustomDocPerm[]>([]);
+  const [customDocPerms, setCustomDocPerms] = useState<MemberDocOverrideItem[]>([]);
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
@@ -123,7 +121,13 @@ export function InviteMemberDialog({
           .then((res) => res.json())
           .then((data) => {
             if (data.success && data.permissions) {
-              setCustomDocPerms(data.permissions);
+              setCustomDocPerms(
+                data.permissions.map((p: any) => ({
+                  docId: p.docId,
+                  docName: p.docName,
+                  permission: p.permission === "viewer" ? "viewer" : "editor",
+                }))
+              );
             }
           })
           .catch(() => {});
@@ -149,7 +153,7 @@ export function InviteMemberDialog({
   const handleDocsSelected = (docs: DocumentMeta[]) => {
     setCustomDocPerms((prev) => {
       const existingIds = new Set(prev.map((p) => p.docId));
-      const newlyAdded: CustomDocPerm[] = docs
+      const newlyAdded: MemberDocOverrideItem[] = docs
         .filter((d) => !existingIds.has(d.id))
         .map((d) => ({
           docId: d.id,
@@ -160,7 +164,7 @@ export function InviteMemberDialog({
     });
   };
 
-  const handleUpdateDocPerm = (docId: string, permission: "editor" | "commenter" | "viewer") => {
+  const handleUpdateDocPerm = (docId: string, permission: "editor" | "viewer") => {
     setCustomDocPerms((prev) =>
       prev.map((item) => (item.docId === docId ? { ...item, permission } : item))
     );
@@ -179,16 +183,6 @@ export function InviteMemberDialog({
     e.preventDefault();
     if (!isEditMode && (!email || !password)) return;
     if (isEditMode && !email) return;
-
-    if (selectedGroupIds.length === 0 && !isAdminGrant) {
-      toast.error(
-        t({
-          id: "Enterprise.Members.RoleGroupRequired",
-          message: "Please select at least one Role Group for this member to grant permissions.",
-        })
-      );
-      return;
-    }
 
     setLoading(true);
     try {
@@ -402,7 +396,7 @@ export function InviteMemberDialog({
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                 {t({ id: "Enterprise.Members.AssignRoleGroups", message: "Assign Role Groups (Permissions)" })}
-                {!isAdminGrant && <span className="text-rose-500 ml-1">*</span>}
+                <span className="text-[10px] text-muted-foreground ml-1 font-normal">({t({ id: "Optional", message: "Optional" })})</span>
               </label>
               <span className="text-[11px] text-zinc-400">
                 {selectedGroupIds.length} {t({ id: "Selected", message: "selected" })}
@@ -471,78 +465,13 @@ export function InviteMemberDialog({
             )}
           </div>
 
-          {/* 单用户独立文档权限覆盖（最高优先级设置） */}
-          <div className="pt-2 border-t border-border/60">
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                  {t({
-                    id: "Enterprise.Members.DocPermissionsTitle",
-                    message: "Individual Document Permission Overrides (Highest Priority)",
-                  })}
-                </label>
-                <p className="text-[11px] text-muted-foreground">
-                  {t({
-                    id: "Enterprise.Members.DocPermissionsTip",
-                    message: "Explicit permissions defined here will override role group defaults for this specific member.",
-                  })}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsDocModalOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t({ id: "Enterprise.Members.PickDocsBtn", message: "Assign Specific Documents" })}</span>
-              </button>
-            </div>
-
-            {customDocPerms.length > 0 && (
-              <div className="space-y-1.5 max-h-36 overflow-y-auto p-1.5 rounded-xl border border-border/80 bg-zinc-50/50 dark:bg-zinc-800/30">
-                {customDocPerms.map((dp) => (
-                  <div
-                    key={dp.docId}
-                    className="flex items-center justify-between p-2 rounded-lg bg-background border border-border/60 text-xs"
-                  >
-                    <div className="flex items-center gap-2 truncate pr-2">
-                      <FileText className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                      <span className="truncate font-medium">{dp.docName}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <select
-                        value={dp.permission}
-                        onChange={(e) =>
-                          handleUpdateDocPerm(dp.docId, e.target.value as "editor" | "commenter" | "viewer")
-                        }
-                        className="text-xs bg-muted border border-border rounded px-2 py-1 focus:ring-1 focus:ring-primary"
-                      >
-                        <option value="editor">
-                          {t({ id: "Enterprise.Permission.Editor", message: "Can Edit" })}
-                        </option>
-                        <option value="commenter">
-                          {t({ id: "Enterprise.Permission.Commenter", message: "Can Comment" })}
-                        </option>
-                        <option value="viewer">
-                          {t({ id: "Enterprise.Permission.Viewer", message: "Can View" })}
-                        </option>
-                      </select>
-
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveDocPerm(dp.docId)}
-                        className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded cursor-pointer transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* 单用户独立文档权限覆盖（最高优先级设置，使用解耦的高品质看板组件） */}
+          <MemberDocPermissionsEditor
+            items={customDocPerms}
+            onOpenDocPicker={() => setIsDocModalOpen(true)}
+            onUpdateRole={handleUpdateDocPerm}
+            onRemove={handleRemoveDocPerm}
+          />
 
           <div className="pt-2 flex items-center justify-end gap-2.5">
             <button

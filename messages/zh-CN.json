@@ -807,5 +807,10 @@
   "ClickToSelectFolder": "点击选择本地文件夹",
   "FolderUploadHint": "文件夹内各级子目录将自动映射为多级分类，层级关系完整保留。",
   "FilesInFolder": "个文件已识别并准备上传",
-  "UploadFolderSuccess": "文件夹及包含的文档已成功批量上传并自动分类"
+  "UploadFolderSuccess": "文件夹及包含的文档已成功批量上传并自动分类",
+  "Enterprise.Audit.DeleteSelected": "删除所选项",
+  "Enterprise.Audit.BatchDeletedSuccess": "已批量删除所选审计日志",
+  "Enterprise.Audit.BatchDeleteTitle": "批量删除审计日志",
+  "Enterprise.Audit.BatchDeleteDesc": "确定要永久删除所选的 {count} 条审计日志记录吗？此操作无法撤销。",
+  "Enterprise.Audit.DeleteFailed": "删除审计日志失败"
 }

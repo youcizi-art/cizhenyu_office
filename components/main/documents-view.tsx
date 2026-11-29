@@ -357,7 +357,10 @@ export function DocumentsView() {
             setSelectedTag(tag);
             setCurrentPage(1);
           }}
-          onOpenUpload={() => setUploadModalOpen(true)}
+          onOpenUpload={() => {
+            setUploadTargetCatId(activeCategoryId);
+            setUploadModalOpen(true);
+          }}
           totalCount={pagination.total || documents.length}
           onConfigureTagPermissions={
             isEnterpriseAuth

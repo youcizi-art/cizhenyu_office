@@ -3,7 +3,7 @@
  * 遵守 AGENTS.md 规范：严格类型化、KISS、职责单一
  */
 
-export type DocumentAction = "view" | "edit" | "comment" | "upload" | "download" | "share";
+export type DocumentAction = "view" | "edit" | "upload" | "download" | "share";
 
 export type PermissionScopeType = "document" | "category" | "tag" | "file_type";
 
@@ -11,14 +11,14 @@ export type SystemResourceType = "office" | "media" | "generic";
 
 /**
  * 各种资源类型的天然能力矩阵约束
- * Office 文档 (docx, xlsx, pptx, pdf, md): 全部 6 种动作
- * 媒体资源 (image, video, audio): 仅 view, download, share, upload (不支持在线 edit, comment)
- * 通用/其他文件 (zip, exe 等): 仅 download, share, upload (不可在线 view, edit, comment)
+ * Office 文档 (docx, xlsx, pptx, pdf, md): view, edit, download, share (单文档无 upload)
+ * 媒体资源 (image, video, audio): view, download, share (不支持在线 edit)
+ * 通用/其他文件 (zip, exe 等): download, share (不可在线 view, edit)
  */
 export const RESOURCE_TYPE_CAPABILITIES: Record<SystemResourceType, DocumentAction[]> = {
-  office: ["view", "edit", "comment", "upload", "download", "share"],
-  media: ["view", "upload", "download", "share"],
-  generic: ["upload", "download", "share"],
+  office: ["view", "edit", "download", "share"],
+  media: ["view", "download", "share"],
+  generic: ["download", "share"],
 };
 
 export function getResourceType(fileType: string): SystemResourceType {
@@ -30,6 +30,40 @@ export function getResourceType(fileType: string): SystemResourceType {
     return "media";
   }
   return "generic";
+}
+
+/**
+ * 判断指定作用域与文件类型对特定权限动作是否客观适用 (若不适用则在 UI 中置灰)
+ */
+export function isActionApplicableToScope(
+  action: DocumentAction,
+  scopeType: PermissionScopeType,
+  fileTypeOrScopeId?: string
+): { applicable: boolean; reason?: string } {
+  // 1. upload 仅分类 (category) 具备上传容器意义；单文档、标签、文件类型均无上传概念
+  if (action === "upload") {
+    if (scopeType !== "category") {
+      return { applicable: false, reason: "Upload action only applies to category containers" };
+    }
+    return { applicable: true };
+  }
+
+  // 2. 单文档或文件类型根据其客观资源能力决定 edit / view 是否支持
+  if (scopeType === "document" || scopeType === "file_type") {
+    const resType = getResourceType(fileTypeOrScopeId || "");
+    const supported = RESOURCE_TYPE_CAPABILITIES[resType];
+    if (!supported.includes(action)) {
+      if (action === "edit") {
+        return { applicable: false, reason: "Online editing is not supported for media or generic files" };
+      }
+      if (action === "view") {
+        return { applicable: false, reason: "Online preview is not supported for generic binary files" };
+      }
+      return { applicable: false, reason: "Action not supported for this file type" };
+    }
+  }
+
+  return { applicable: true };
 }
 
 /**

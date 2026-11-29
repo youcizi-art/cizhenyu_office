@@ -455,6 +455,19 @@ export async function deleteAuditLog(id: string): Promise<{ success: boolean; er
 }
 
 /**
+ * 批量删除审计日志
+ */
+export async function deleteAuditLogsBatch(ids: string[]): Promise<{ success: boolean; deletedCount?: number; error?: string }> {
+  const res = await fetch(`${API_BASE}/api/enterprise/audit-logs`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+    credentials: "include",
+  });
+  return res.json();
+}
+
+/**
  * 清理历史审计日志
  */
 export async function pruneAuditLogs(days: number): Promise<{ success: boolean; error?: string }> {

@@ -10,8 +10,8 @@ import {
   createPermissionRule,
   deletePermissionRule,
 } from "@/lib/enterprise-permissions-api";
-import { DocumentAction, PermissionScopeType } from "@/functions/lib/permission-types";
-import { Shield, Layers, Tag, FileText, Check, X, Loader2, Plus, Trash2 } from "lucide-react";
+import { DocumentAction, PermissionScopeType, isActionApplicableToScope } from "@/functions/lib/permission-types";
+import { Shield, Layers, Tag, FileText, Check, X, Loader2, Plus, Trash2, Ban } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props {
@@ -22,7 +22,7 @@ interface Props {
   scopeTitle: string;
 }
 
-const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "comment", "upload", "download", "share"];
+const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "upload", "download", "share"];
 
 export function ScopePermissionModal({
   isOpen,
@@ -222,23 +222,42 @@ export function ScopePermissionModal({
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {ALL_ACTIONS.map((act) => {
-                  const isAllowed = allowActions.includes(act);
-                  const isDenied = denyActions.includes(act);
+                  const applicability = isActionApplicableToScope(act, scopeType, scopeId);
+                  const isApplicable = applicability.applicable;
+                  const isAllowed = isApplicable && allowActions.includes(act);
+                  const isDenied = isApplicable && denyActions.includes(act);
 
                   return (
                     <div
                       key={act}
-                      className="flex items-center justify-between p-2 rounded-lg border border-border/60 bg-background text-xs"
+                      title={!isApplicable ? applicability.reason : undefined}
+                      className={`flex items-center justify-between p-2 rounded-lg border text-xs transition-all ${
+                        !isApplicable
+                          ? "border-dashed border-border/50 bg-muted/30 opacity-40 select-none"
+                          : "border-border/60 bg-background"
+                      }`}
                     >
-                      <span className="font-medium capitalize">{act}</span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5 min-w-0 pr-1">
+                        <span className={`font-medium capitalize truncate ${!isApplicable ? "line-through text-muted-foreground" : ""}`}>
+                          {act}
+                        </span>
+                        {!isApplicable && (
+                          <span className="text-[10px] px-1 py-0.2 rounded bg-muted text-muted-foreground font-mono">
+                            N/A
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
+                          disabled={!isApplicable}
                           onClick={() => toggleAllow(act)}
-                          className={`h-6 px-2 rounded flex items-center gap-1 text-[11px] font-semibold transition-all cursor-pointer ${
-                            isAllowed
-                              ? "bg-emerald-500 text-white shadow-xs"
-                              : "bg-muted text-muted-foreground hover:bg-emerald-500/20"
+                          className={`h-6 px-2 rounded flex items-center gap-1 text-[11px] font-semibold transition-all ${
+                            !isApplicable
+                              ? "bg-muted text-muted-foreground/40 cursor-not-allowed"
+                              : isAllowed
+                              ? "bg-emerald-500 text-white shadow-xs cursor-pointer"
+                              : "bg-muted text-muted-foreground hover:bg-emerald-500/20 cursor-pointer"
                           }`}
                         >
                           <Check className="h-3 w-3" />
@@ -246,11 +265,14 @@ export function ScopePermissionModal({
                         </button>
                         <button
                           type="button"
+                          disabled={!isApplicable}
                           onClick={() => toggleDeny(act)}
-                          className={`h-6 px-2 rounded flex items-center gap-1 text-[11px] font-semibold transition-all cursor-pointer ${
-                            isDenied
-                              ? "bg-rose-500 text-white shadow-xs"
-                              : "bg-muted text-muted-foreground hover:bg-rose-500/20"
+                          className={`h-6 px-2 rounded flex items-center gap-1 text-[11px] font-semibold transition-all ${
+                            !isApplicable
+                              ? "bg-muted text-muted-foreground/40 cursor-not-allowed"
+                              : isDenied
+                              ? "bg-rose-500 text-white shadow-xs cursor-pointer"
+                              : "bg-muted text-muted-foreground hover:bg-rose-500/20 cursor-pointer"
                           }`}
                         >
                           <X className="h-3 w-3" />

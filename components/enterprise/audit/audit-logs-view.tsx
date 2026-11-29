@@ -7,6 +7,7 @@ import {
   AuditLogPagination,
   fetchAuditLogs,
   deleteAuditLog,
+  deleteAuditLogsBatch,
   pruneAuditLogs,
 } from "@/lib/enterprise-api";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -24,6 +25,8 @@ import {
   Clock,
   Laptop,
   Trash2,
+  CheckSquare,
+  Square,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -55,23 +58,88 @@ export function AuditLogsView() {
   const [search, setSearch] = useState<string>("");
   const [actionFilter, setActionFilter] = useState<string>("all");
   const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
+  const [isDeletingSingle, setIsDeletingSingle] = useState<boolean>(false);
+
+  // 批量多选状态与批量删除控制
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBatchConfirmOpen, setIsBatchConfirmOpen] = useState<boolean>(false);
+  const [isBatchDeleting, setIsBatchDeleting] = useState<boolean>(false);
+
   const [isPruningOpen, setIsPruningOpen] = useState<boolean>(false);
   const [pruneDays, setPruneDays] = useState<number>(30);
   const [isPruning, setIsPruning] = useState<boolean>(false);
 
+  // 单条删除处理
   const handleDeleteSingleLog = async (id: string) => {
+    setIsDeletingSingle(true);
     try {
       const res = await deleteAuditLog(id);
       if (res.success) {
         toast.success(t({ id: "Enterprise.Audit.LogDeleted", message: "Audit log entry deleted" }));
         setLogs((prev) => prev.filter((l) => l.id !== id));
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setDeletingLogId(null);
       } else {
-        toast.error(res.error || "Failed to delete log");
+        toast.error(res.error || t({ id: "Enterprise.Audit.DeleteFailed", message: "Failed to delete log" }));
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to delete log");
+      toast.error(err.message || t({ id: "Enterprise.Audit.DeleteFailed", message: "Failed to delete log" }));
     } finally {
-      setDeletingLogId(null);
+      setIsDeletingSingle(false);
+    }
+  };
+
+  // 批量删除处理
+  const handleBatchDelete = async () => {
+    if (selectedIds.size === 0) return;
+    setIsBatchDeleting(true);
+    try {
+      const idsToDelete = Array.from(selectedIds);
+      const res = await deleteAuditLogsBatch(idsToDelete);
+      if (res.success) {
+        toast.success(
+          t({
+            id: "Enterprise.Audit.BatchDeletedSuccess",
+            message: "Selected audit logs deleted successfully",
+          })
+        );
+        setLogs((prev) => prev.filter((l) => !selectedIds.has(l.id)));
+        setSelectedIds(new Set());
+        setIsBatchConfirmOpen(false);
+      } else {
+        toast.error(res.error || t({ id: "Enterprise.Audit.DeleteFailed", message: "Failed to delete log" }));
+      }
+    } catch (err: any) {
+      toast.error(err.message || t({ id: "Enterprise.Audit.DeleteFailed", message: "Failed to delete log" }));
+    } finally {
+      setIsBatchDeleting(false);
+    }
+  };
+
+  // 切换单个选中状态
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  // 切换全选当前页状态
+  const isAllSelected = logs.length > 0 && logs.every((l) => selectedIds.has(l.id));
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(logs.map((l) => l.id)));
     }
   };
 
@@ -184,6 +252,20 @@ export function AuditLogsView() {
           </div>
 
           <div className="flex items-center gap-2">
+            {selectedIds.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsBatchConfirmOpen(true)}
+                disabled={isBatchDeleting}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-destructive bg-destructive text-white hover:bg-destructive/90 text-xs font-semibold transition-all cursor-pointer shadow-xs disabled:opacity-50"
+              >
+                {isBatchDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                <span>
+                  {t({ id: "Enterprise.Audit.DeleteSelected", message: "Delete Selected" })} ({selectedIds.size})
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setIsPruningOpen(true)}
@@ -258,6 +340,20 @@ export function AuditLogsView() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border bg-muted/30 text-xs font-semibold text-muted-foreground">
+                  <th className="py-3 px-3 w-10 text-center">
+                    <button
+                      type="button"
+                      onClick={toggleSelectAll}
+                      disabled={logs.length === 0}
+                      className="p-1 rounded text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-40"
+                    >
+                      {isAllSelected ? (
+                        <CheckSquare className="w-4 h-4 text-primary" />
+                      ) : (
+                        <Square className="w-4 h-4" />
+                      )}
+                    </button>
+                  </th>
                   <th className="py-3 px-4">{t({ id: "Time", message: "Timestamp" })}</th>
                   <th className="py-3 px-4">{t({ id: "User", message: "Operator" })}</th>
                   <th className="py-3 px-4">{t({ id: "Action", message: "Event Action" })}</th>
@@ -270,7 +366,7 @@ export function AuditLogsView() {
               <tbody className="divide-y divide-border text-xs">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="py-16 text-center text-muted-foreground">
+                    <td colSpan={8} className="py-16 text-center text-muted-foreground">
                       <div className="flex flex-col items-center justify-center gap-2">
                         <Loader2 className="w-6 h-6 animate-spin text-primary" />
                         <span>{t({ id: "Loading", message: "Loading audit records..." })}</span>
@@ -279,7 +375,7 @@ export function AuditLogsView() {
                   </tr>
                 ) : logs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-16 text-center text-muted-foreground">
+                    <td colSpan={8} className="py-16 text-center text-muted-foreground">
                       <Activity className="w-8 h-8 opacity-40 mx-auto mb-2" />
                       <p>{t({ id: "Enterprise.Audit.NoRecords", message: "No audit logs found matching criteria." })}</p>
                     </td>
@@ -287,8 +383,29 @@ export function AuditLogsView() {
                 ) : (
                   logs.map((log) => {
                     const style = getActionStyle(log.action);
+                    const isSelected = selectedIds.has(log.id);
                     return (
-                      <tr key={log.id} className="hover:bg-muted/40 transition-colors">
+                      <tr
+                        key={log.id}
+                        className={`transition-colors ${
+                          isSelected ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/40"
+                        }`}
+                      >
+                        {/* 复选框 */}
+                        <td className="py-3 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleSelectOne(log.id)}
+                            className="p-1 rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                          >
+                            {isSelected ? (
+                              <CheckSquare className="w-4 h-4 text-primary" />
+                            ) : (
+                              <Square className="w-4 h-4" />
+                            )}
+                          </button>
+                        </td>
+
                         {/* 时间戳 */}
                         <td className="py-3 px-4 whitespace-nowrap text-muted-foreground font-mono text-[11px]">
                           <div className="flex items-center gap-1.5">
@@ -345,8 +462,9 @@ export function AuditLogsView() {
                           <button
                             type="button"
                             onClick={() => setDeletingLogId(log.id)}
+                            disabled={isDeletingSingle}
                             title={t({ id: "Delete", message: "Delete" })}
-                            className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-40"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -398,7 +516,9 @@ export function AuditLogsView() {
         {/* 单条日志删除确认弹窗 */}
         <ConfirmDialog
           isOpen={Boolean(deletingLogId)}
-          onClose={() => setDeletingLogId(null)}
+          onClose={() => {
+            if (!isDeletingSingle) setDeletingLogId(null);
+          }}
           title={t({ id: "Enterprise.Audit.ConfirmDeleteTitle", message: "Delete Audit Log Record" })}
           description={t({
             id: "Enterprise.Audit.ConfirmDeleteDesc",
@@ -406,8 +526,28 @@ export function AuditLogsView() {
           })}
           confirmText={t({ id: "Delete", message: "Delete" })}
           destructive
+          loading={isDeletingSingle}
           onConfirm={() => {
-            if (deletingLogId) handleDeleteSingleLog(deletingLogId);
+            if (deletingLogId && !isDeletingSingle) handleDeleteSingleLog(deletingLogId);
+          }}
+        />
+
+        {/* 批量删除确认弹窗 */}
+        <ConfirmDialog
+          isOpen={isBatchConfirmOpen}
+          onClose={() => {
+            if (!isBatchDeleting) setIsBatchConfirmOpen(false);
+          }}
+          title={t({ id: "Enterprise.Audit.BatchDeleteTitle", message: "Batch Delete Audit Logs" })}
+          description={`${t({
+            id: "Enterprise.Audit.BatchDeleteDesc",
+            message: "Are you sure you want to permanently delete selected audit log records? This action cannot be undone.",
+          })} (${selectedIds.size})`}
+          confirmText={t({ id: "Delete", message: "Delete" })}
+          destructive
+          loading={isBatchDeleting}
+          onConfirm={() => {
+            if (!isBatchDeleting) handleBatchDelete();
           }}
         />
 

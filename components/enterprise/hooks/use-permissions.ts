@@ -84,8 +84,7 @@ export function usePermissions(user: EnterpriseUser | null) {
   };
 
   const canCommentDocument = (docPermission?: string | null) => {
-    if (isAdmin) return true;
-    return docPermission === "owner" || docPermission === "editor" || docPermission === "commenter";
+    return canEditDocument(docPermission);
   };
 
   const canDownloadDocument = () => {

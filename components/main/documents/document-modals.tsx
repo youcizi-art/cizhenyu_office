@@ -155,13 +155,7 @@ export function RenameDocModal({
   );
 }
 
-/**
- * 移动文档分类树形节点结构
- */
-interface MoveCategoryTreeNode {
-  category: Category;
-  children: MoveCategoryTreeNode[];
-}
+import { CategoryTreeSelector } from "./category-tree-selector";
 
 /**
  * 移动文档分类弹窗 (树形层级展示 + 选中状态 + 明确确认按钮)
@@ -181,105 +175,14 @@ export function MoveDocModal({
 }) {
   const t = useExtracted();
   const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
-  const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (open) {
       setSelectedCatId(currentCatId);
-      // 默认展开所有含有选中分类的路径或根级节点
-      const initialExpanded: Record<string, boolean> = {};
-      categories.forEach((c) => {
-        initialExpanded[c.id] = true;
-      });
-      setExpandedCats(initialExpanded);
     }
-  }, [open, currentCatId, categories]);
+  }, [open, currentCatId]);
 
   if (!open) return null;
-
-  // 构建分类树并排序
-  const categoryTree: MoveCategoryTreeNode[] = (() => {
-    const buildNodes = (parentId: string | null): MoveCategoryTreeNode[] => {
-      return categories
-        .filter((c) => c.parentId === parentId)
-        .sort((a, b) => {
-          if (typeof a.order === "number" && typeof b.order === "number") {
-            return a.order - b.order;
-          }
-          if (typeof a.order === "number") return -1;
-          if (typeof b.order === "number") return 1;
-          return a.createdAt - b.createdAt;
-        })
-        .map((cat) => ({
-          category: cat,
-          children: buildNodes(cat.id),
-        }));
-    };
-    return buildNodes(null);
-  })();
-
-  const handleToggleExpand = (catId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setExpandedCats((prev) => ({ ...prev, [catId]: !prev[catId] }));
-  };
-
-  const renderTreeItem = (node: MoveCategoryTreeNode, depth = 0) => {
-    const { category, children } = node;
-    const isExpanded = !!expandedCats[category.id];
-    const isSelected = selectedCatId === category.id;
-    const isCurrent = currentCatId === category.id;
-    const hasChildren = children.length > 0;
-
-    return (
-      <div key={category.id} className="select-none">
-        <div
-          onClick={() => setSelectedCatId(category.id)}
-          className={cn(
-            "group flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs cursor-pointer transition-colors",
-            isSelected
-              ? "bg-primary/10 text-primary font-semibold ring-1 ring-primary/30"
-              : "hover:bg-muted/70 text-foreground"
-          )}
-          style={{ paddingLeft: `${depth * 14 + 10}px` }}
-        >
-          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-            {hasChildren ? (
-              <button
-                type="button"
-                onClick={(e) => handleToggleExpand(category.id, e)}
-                className="p-0.5 rounded hover:bg-muted text-muted-foreground shrink-0 cursor-pointer"
-              >
-                {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-              </button>
-            ) : (
-              <span className="w-3.5 shrink-0" />
-            )}
-            {isExpanded ? (
-              <FolderOpen className="w-3.5 h-3.5 text-primary shrink-0" />
-            ) : (
-              <Folder className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            )}
-            <span className="truncate">{category.name}</span>
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            {isCurrent && (
-              <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">
-                {t({ id: "CurrentLocation", message: "Current" })}
-              </span>
-            )}
-            {isSelected && <Check className="w-3.5 h-3.5 text-primary" />}
-          </div>
-        </div>
-
-        {hasChildren && isExpanded && (
-          <div className="space-y-0.5">
-            {children.map((child) => renderTreeItem(child, depth + 1))}
-          </div>
-        )}
-      </div>
-    );
-  };
 
   const handleConfirm = () => {
     onSelectCategory(selectedCatId);
@@ -295,34 +198,13 @@ export function MoveDocModal({
           {t({ id: "SelectTargetCategoryHint", message: "Select target category and click Confirm to move." })}
         </p>
 
-        <div className="max-h-64 overflow-y-auto space-y-0.5 my-3 pr-1 border border-border/60 rounded-xl p-1 bg-background/50">
-          {/* 未分类 (根目录) */}
-          <div
-            onClick={() => setSelectedCatId(null)}
-            className={cn(
-              "group flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs cursor-pointer transition-colors",
-              selectedCatId === null
-                ? "bg-primary/10 text-primary font-semibold ring-1 ring-primary/30"
-                : "hover:bg-muted/70 text-foreground"
-            )}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <Folder className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-              <span className="truncate">{t({ id: "UnclassifiedCategory", message: "Unclassified (Root)" })}</span>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {currentCatId === null && (
-                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">
-                  {t({ id: "CurrentLocation", message: "Current" })}
-                </span>
-              )}
-              {selectedCatId === null && <Check className="w-3.5 h-3.5 text-primary" />}
-            </div>
-          </div>
-
-          <div className="h-px bg-border my-1" />
-
-          {categoryTree.map((node) => renderTreeItem(node))}
+        <div className="my-3">
+          <CategoryTreeSelector
+            categories={categories}
+            selectedCatId={selectedCatId}
+            onSelect={setSelectedCatId}
+            maxHeightClass="max-h-64"
+          />
         </div>
 
         <div className="flex justify-end gap-2 pt-1">
@@ -555,18 +437,12 @@ export function UploadModal({
             <label className="text-xs font-medium text-foreground">
               {t({ id: "SaveToCategoryLabel", message: "Save to Category:" })}
             </label>
-            <select
-              value={targetCatId || ""}
-              onChange={(e) => onChangeTargetCat(e.target.value || null)}
-              className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs focus:outline-hidden"
-            >
-              <option value="">{t({ id: "UnclassifiedCategory", message: "Unclassified (Root)" })}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <CategoryTreeSelector
+              categories={categories}
+              selectedCatId={targetCatId}
+              onSelect={onChangeTargetCat}
+              maxHeightClass="max-h-40"
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

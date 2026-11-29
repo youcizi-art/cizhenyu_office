@@ -86,11 +86,14 @@
     },
     "Audit": {
       "LogDeleted": "Audit log entry deleted",
+      "DeleteFailed": "Failed to delete log",
+      "BatchDeletedSuccess": "Selected audit logs deleted successfully",
       "LogsPruned": "Historical audit logs cleaned up successfully",
       "NoLogsToExport": "No logs to export",
       "ExportedCSV": "Audit logs exported to CSV",
       "PageTitle": "Compliance & Audit Trail",
       "PageSubtitle": "Comprehensive audit logging of document locks, edits, security overrides, and member events.",
+      "DeleteSelected": "Delete Selected",
       "CleanLogs": "Clean History",
       "ExportCSV": "Export CSV",
       "SearchPlaceholder": "Search by user, document, details, or IP...",
@@ -100,6 +103,8 @@
       "TotalEntries": "Total",
       "ConfirmDeleteTitle": "Delete Audit Log Record",
       "ConfirmDeleteDesc": "Are you sure you want to permanently delete this audit log record? This action cannot be undone.",
+      "BatchDeleteTitle": "Batch Delete Audit Logs",
+      "BatchDeleteDesc": "Are you sure you want to permanently delete selected audit log records? This action cannot be undone.",
       "PruneSubDesc": "Safely prune older routine audit logs to maintain optimal database performance.",
       "PruneDaysLabel": "Delete logs older than",
       "PruneNotice": "Notice: System automatically prunes normal records older than 90 days. You can perform earlier cleanup here.",
@@ -199,7 +204,6 @@
       "Name": "Display Name",
       "Role": "Role",
       "Status": "Status",
-      "RoleGroupRequired": "Please select at least one Role Group for this member to grant permissions.",
       "UpdateFailed": "Failed to update role",
       "AddSuccess": "Member added successfully",
       "AddFailed": "Failed to add member",
@@ -214,12 +218,13 @@
       "AssignRoleGroups": "Assign Role Groups (Permissions)",
       "SearchGroups": "Search role groups...",
       "NoGroupsAvailable": "No role groups found. Please create one in Permissions page first.",
-      "DocPermissionsTitle": "Individual Document Permission Overrides (Highest Priority)",
-      "DocPermissionsTip": "Explicit permissions defined here will override role group defaults for this specific member.",
-      "PickDocsBtn": "Assign Documents",
       "SaveMember": "Save Changes",
       "ConfirmAdd": "Add Member",
       "DocSelectorTitle": "Select Documents to Assign Individual Permissions",
+      "DocPermissionsTitle": "Individual Document Permission Overrides (Highest Priority)",
+      "DocPermissionsTip": "Explicit permissions defined here will override role group defaults for this specific member.",
+      "PickDocsBtn": "Assign Documents",
+      "NoDocOverrides": "No specific document permissions assigned yet. User inherits from role groups.",
       "WorkspaceTitle": "Workspace Members",
       "Subtitle": "Manage team accounts, assign roles, and allocate seats",
       "AddBtn": "Add Member",
@@ -244,8 +249,7 @@
       "ConfirmDelete": "Are you sure you want to remove this member? Their access will be revoked immediately.",
       "TotalActiveMembers": "total active team accounts",
       "CloudUnlimited": "Cloud Scalable Capacity",
-      "DocPermsExplicitHint": "Individual document permissions take top priority over group roles.",
-      "NoDocOverrides": "No specific document permissions assigned yet. User inherits from role groups."
+      "DocPermsExplicitHint": "Individual document permissions take top priority over group roles."
     },
     "Invite": {
       "Created": "Invitation code created successfully",
@@ -271,12 +275,6 @@
       "SuperAdminHint": "Super admins have full system permissions across all documents.",
       "Owner": "Owner"
     },
-    "Permission": {
-      "Editor": "Can Edit",
-      "Commenter": "Can Comment",
-      "Viewer": "Can View",
-      "Owner": "Owner"
-    },
     "Common": {
       "Cancel": "Cancel",
       "Saving": "Adding...",
@@ -284,20 +282,26 @@
       "You": "You",
       "Close": "Close"
     },
+    "Permission": {
+      "Editor": "Can Edit",
+      "Viewer": "Can View",
+      "Owner": "Owner",
+      "Commenter": "Can Comment"
+    },
     "Permissions": {
+      "RevokeAction": "Revoke Access",
       "RevokeSuccess": "Access revoked",
       "GrantSuccess": "Document access granted",
       "Title": "Document Access & Sharing",
       "SelectUserPlaceholder": "Choose a team member...",
       "GrantBtn": "Grant",
       "NoCustomPerms": "No individual access rules yet. Team default permissions apply.",
-      "RevokeAction": "Revoke Access",
       "RevokeTitle": "Revoke Document Access",
       "ConfirmRevoke": "Are you sure you want to revoke access for this user?",
       "MenuAction": "Permissions"
     },
     "Header": {
-      "AuditLogs": "Audit Logs",
+      "AuditLogs": "Compliance & Audit Trail",
       "ManageTeam": "Manage Workspace Members",
       "SignOut": "Sign out of Enterprise account",
       "EnterpriseEdition": "Enterprise"
@@ -413,6 +417,7 @@
   "Used": "used",
   "Expired": "Expired",
   "Expires": "Expires in",
+  "Optional": "Optional",
   "Selected": "selected",
   "Close": "Close",
   "SelectDocuments": "Select Documents",
@@ -469,6 +474,7 @@
   "TryAnotherSearch": "Try adjusting your filters, or upload a local document.",
   "RenameSuccess": "Document renamed",
   "MoveSuccess": "Document moved",
+  "UnclassifiedCategory": "Unclassified (Root)",
   "DragToReorder": "Drag to reorder",
   "PinnedToTop": "Pinned to top",
   "Pinned": "Pinned",
@@ -492,10 +498,8 @@
   "RenameCategoryTitle": "Rename Category",
   "RenameDocTitle": "Rename Document",
   "DocNamePlaceholder": "Enter document name...",
-  "CurrentLocation": "Current",
   "MoveDocTitle": "Move Document to Category",
   "SelectTargetCategoryHint": "Select target category and click Confirm to move.",
-  "UnclassifiedCategory": "Unclassified (Root)",
   "ConfirmMove": "Confirm Move",
   "UploadFolderModalTitle": "Upload Folder & Auto-Categorize",
   "UploadModalTitle": "Upload File to Cloud",
