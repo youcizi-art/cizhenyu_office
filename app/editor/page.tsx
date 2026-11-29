@@ -36,7 +36,7 @@ import {
   FileText,
   FileCode2,
 } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { useDocumentLock } from "@/hooks/use-document-lock";
 import { DocumentLockBanner } from "@/components/editor/document-lock-banner";

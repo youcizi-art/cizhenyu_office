@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { DocumentLockInfo } from "@/lib/enterprise-api";
 import { Lock, ShieldAlert, User, Clock, Loader2, ArrowRight } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";

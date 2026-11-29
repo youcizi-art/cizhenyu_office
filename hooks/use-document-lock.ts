@@ -11,7 +11,7 @@ import {
 } from "@/lib/enterprise-api";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { toast } from "sonner";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 
 interface UseDocumentLockOptions {
   docId: string | null;

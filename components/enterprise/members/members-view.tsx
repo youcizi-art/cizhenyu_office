@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { EnterpriseUser, fetchEnterpriseMembers } from "@/lib/enterprise-api";
 import { MemberTable } from "@/components/enterprise/members/member-table";

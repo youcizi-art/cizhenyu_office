@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Folder, FolderOpen, ChevronRight, ChevronDown, Check } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 import { Category } from "@/lib/api";
 

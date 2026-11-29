@@ -9,7 +9,7 @@ import {
   enterpriseLogout,
 } from "@/lib/enterprise-api";
 import { usePermissions, AppAbility } from "../hooks/use-permissions";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { toast } from "sonner";
 
 interface EnterpriseContextType {

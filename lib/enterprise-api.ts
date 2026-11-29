@@ -43,19 +43,43 @@ export interface DocPermissionItem {
 
 const API_BASE = "";
 
+const API_UNAVAILABLE_ERROR =
+  "Enterprise API is unavailable. Use the Cloudflare Pages site with Functions enabled (e.g. https://ltd.ycz.me), not plain Next.js static hosting.";
+
+/**
+ * Safely parse JSON API responses. HTML/404 SPA fallbacks cause
+ * "Unexpected token '<' ... is not valid JSON" without this guard.
+ */
+async function parseApiJson<T>(res: Response): Promise<T> {
+  const contentType = res.headers.get("content-type") || "";
+  const text = await res.text();
+  if (!contentType.includes("application/json")) {
+    throw new Error(API_UNAVAILABLE_ERROR);
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(API_UNAVAILABLE_ERROR);
+  }
+}
+
 /**
  * 校验当前企业登录态
  */
 export async function checkEnterpriseAuth(): Promise<EnterpriseAuthStatus> {
-  const res = await fetch(`${API_BASE}/api/auth/me`, {
-    method: "GET",
-    headers: { "Cache-Control": "no-cache" },
-    credentials: "include",
-  });
-  if (!res.ok) {
-    return { authenticated: false, enterpriseConfigured: false };
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/me`, {
+      method: "GET",
+      headers: { "Cache-Control": "no-cache" },
+      credentials: "include",
+    });
+    if (!res.ok) {
+      return { authenticated: false, enterpriseConfigured: false, isInitialized: true };
+    }
+    return await parseApiJson<EnterpriseAuthStatus>(res);
+  } catch {
+    return { authenticated: false, enterpriseConfigured: false, isInitialized: true };
   }
-  return res.json();
 }
 
 /**
@@ -67,24 +91,35 @@ export async function enterpriseLogin(params: {
   name?: string;
   orgName?: string;
 }): Promise<{ success: boolean; user?: EnterpriseUser; org?: EnterpriseOrg; error?: string }> {
-  const res = await fetch(`${API_BASE}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(params),
-  });
-  return res.json();
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(params),
+    });
+    return await parseApiJson(res);
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : API_UNAVAILABLE_ERROR,
+    };
+  }
 }
 
 /**
  * 企业登出
  */
 export async function enterpriseLogout(): Promise<{ success: boolean }> {
-  const res = await fetch(`${API_BASE}/api/auth/logout`, {
-    method: "POST",
-    credentials: "include",
-  });
-  return res.json();
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+    });
+    return await parseApiJson(res);
+  } catch {
+    return { success: false };
+  }
 }
 
 /**

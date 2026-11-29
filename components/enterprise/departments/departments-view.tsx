@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import {
   DepartmentItem,

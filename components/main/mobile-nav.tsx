@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { LayoutDashboard, Cloud, Settings, Info, History } from "lucide-react";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { cn } from "@/lib/utils";

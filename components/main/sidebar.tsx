@@ -13,7 +13,7 @@ import {
   Shield,
 } from "lucide-react";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 import { getNewUrl } from "@/utils/editor/utils";
 import { getDocConfig } from "@/lib/document-types";

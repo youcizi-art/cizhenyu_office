@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "../context/enterprise-auth-context";
 import { fetchEnterpriseDashboard, EnterpriseDashboardData } from "@/lib/enterprise-api";
 import { DashboardStatCard } from "./dashboard-stat-card";

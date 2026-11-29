@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { createEnterpriseMember, updateEnterpriseMember, EnterpriseUser, fetchDepartments, DepartmentItem } from "@/lib/enterprise-api";
 import { RoleGroup, fetchRoleGroups } from "@/lib/enterprise-permissions-api";
 import {

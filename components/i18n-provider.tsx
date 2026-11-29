@@ -10,6 +10,33 @@ import { getTimeZone } from "@/i18n/config";
 const messagesCache: Partial<Record<Locale, AbstractIntlMessages>> = {};
 let cachedEnMessages: AbstractIntlMessages | null = null;
 
+/** Deep-merge locale over English so nested namespaces (e.g. Enterprise.*) keep EN fallbacks. */
+function deepMergeMessages(
+  base: AbstractIntlMessages,
+  override: AbstractIntlMessages,
+): AbstractIntlMessages {
+  const result: AbstractIntlMessages = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    const baseValue = result[key];
+    if (
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      baseValue &&
+      typeof baseValue === "object" &&
+      !Array.isArray(baseValue)
+    ) {
+      result[key] = deepMergeMessages(
+        baseValue as AbstractIntlMessages,
+        value as AbstractIntlMessages,
+      );
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 async function getEnMessages(): Promise<AbstractIntlMessages> {
   if (cachedEnMessages) return cachedEnMessages;
   try {
@@ -35,8 +62,7 @@ async function loadMessages(locale: Locale): Promise<AbstractIntlMessages> {
 
   try {
     const currentMessages = (await import(`@/messages/${locale}.json`)).default;
-    // 关键：将当前语言与英文默认字典浅层合并，确保任何未翻译或新哈希 key 都能完美回退到英文，绝不报 MISSING_MESSAGE
-    const merged = { ...enMessages, ...currentMessages };
+    const merged = deepMergeMessages(enMessages, currentMessages);
     messagesCache[locale] = merged;
     return merged;
   } catch {

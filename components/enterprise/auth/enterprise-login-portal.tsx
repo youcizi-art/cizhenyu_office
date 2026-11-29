@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "../context/enterprise-auth-context";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import {
@@ -18,7 +18,8 @@ import {
 
 export function EnterpriseLoginPortal() {
   const t = useExtracted();
-  const { isInitialized, handleLogin, handleAcceptInvitation } = useEnterprise();
+  const { isInitialized, enterpriseConfigured, handleLogin, handleAcceptInvitation } =
+    useEnterprise();
 
   const [activeTab, setActiveTab] = useState<"login" | "invite">("login");
   const [submitting, setSubmitting] = useState(false);
@@ -160,6 +161,17 @@ export function EnterpriseLoginPortal() {
           {/* 表单区域 */}
           {activeTab === "login" || !isInitialized ? (
             <form onSubmit={onLoginSubmit} className="space-y-4">
+              {!enterpriseConfigured && (
+                <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs animate-in fade-in duration-200">
+                  <span className="font-semibold">
+                    {t({
+                      id: "Enterprise.Auth.ApiUnavailable",
+                      message:
+                        "Enterprise API is offline on this host. Open https://ltd.ycz.me (Cloudflare Pages + Functions + D1). Plain next dev / o.ycz.me production without Functions cannot sign in.",
+                    })}
+                  </span>
+                </div>
+              )}
               {loginError && (
                 <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2 animate-in fade-in duration-200">
                   <span className="font-semibold">{loginError}</span>

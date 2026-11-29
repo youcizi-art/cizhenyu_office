@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "../context/enterprise-auth-context";
 import { Building2, Mail, Lock, User, Sparkles, Loader2, X } from "lucide-react";
 

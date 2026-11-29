@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { EnterpriseUser, updateEnterpriseMember } from "@/lib/enterprise-api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Loader2 } from "lucide-react";

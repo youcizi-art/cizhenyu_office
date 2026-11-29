@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "../context/enterprise-auth-context";
 import { getNewUrl } from "@/utils/editor/utils";
 import {

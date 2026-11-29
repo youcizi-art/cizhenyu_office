@@ -49,3 +49,8 @@ next-env.d.ts
 .tef_dist/*
   
 .wrangler
+
+.tmp-opencc/
+.tmp-translate/
+scripts/_leftovers/
+opencc-js-*.tgz

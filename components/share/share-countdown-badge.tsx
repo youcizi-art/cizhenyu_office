@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Clock, Timer, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
 interface ShareCountdownBadgeProps {

@@ -53,9 +53,11 @@ export function useI18n(namespace?: string) {
         if (!id) return fallback;
 
         try {
-          // 先尝试以 id 从多语言字典查找
+          // Look up by id in the locale catalog (supports nested keys via ".")
           const translated = baseT(id, values, formats);
           if (typeof translated === "string") {
+            // If catalog still holds the raw id (missing), prefer inline English fallback
+            if (translated === id && fallback) return fallback;
             return translated;
           }
           if (translated && typeof translated === "object") {

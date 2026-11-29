@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { formatRelativeTime } from "@/utils/recent-files";
 import { History, Shield, FileEdit, Share2, Key, UserPlus, ArrowRight } from "lucide-react";
 

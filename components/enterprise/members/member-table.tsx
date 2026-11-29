@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { EnterpriseUser, updateEnterpriseMember, deleteEnterpriseMember, fetchDepartments, DepartmentItem } from "@/lib/enterprise-api";
 import { RoleBadge } from "../permissions/permission-badge";
 import { Trash2, ShieldAlert, CheckCircle2, Ban, Loader2, Shield, Edit2, FolderTree } from "lucide-react";

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/hooks/use-i18n";
 import { FileText, Plus, Trash2, Shield, Layers } from "lucide-react";
 import { DocPermissionBadge } from "@/components/enterprise/permissions/permission-badge";
 
