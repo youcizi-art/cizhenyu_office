@@ -135,7 +135,7 @@ export function MemberTable({
                 {/* 姓名与邮箱 */}
                 <td className="py-3 px-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-semibold flex items-center justify-center text-xs">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 text-primary dark:text-primary font-semibold flex items-center justify-center text-xs">
                       {m.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
@@ -232,7 +232,7 @@ export function MemberTable({
                         </button>
                       </>
                     )}
-                    {updatingId === m.id && <Loader2 className="w-4 h-4 animate-spin text-blue-500" />}
+                    {updatingId === m.id && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                   </div>
                 </td>
               </tr>

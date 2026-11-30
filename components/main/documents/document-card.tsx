@@ -127,7 +127,7 @@ export function DocumentCard({
               className={cn(
                 "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium border",
                 doc.shareMode === "preview"
-                  ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
+                  ? "bg-brand-accent/10 text-brand-accent dark:text-brand-accent border-brand-accent/20"
                   : doc.sharePassword
                   ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
                   : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
@@ -184,7 +184,7 @@ export function DocumentCard({
                 >
                   {doc.type === "pdf" || doc.type === "image" || doc.type === "video" || doc.type === "audio" ? (
                     <>
-                      <Eye className="w-3.5 h-3.5 text-sky-500" />
+                      <Eye className="w-3.5 h-3.5 text-brand-cyan" />
                       <span>{t({ id: "PreviewFile", message: "Preview" })}</span>
                     </>
                   ) : (
@@ -223,7 +223,7 @@ export function DocumentCard({
                 }}
                 className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-muted text-foreground transition-colors cursor-pointer"
               >
-                <Tag className="w-3.5 h-3.5 text-sky-500" />
+                <Tag className="w-3.5 h-3.5 text-brand-cyan" />
                 <span>{t({ id: "EditTags", message: "Edit Tags" })}</span>
               </button>
 
@@ -248,7 +248,7 @@ export function DocumentCard({
                   }}
                   className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-muted text-foreground transition-colors cursor-pointer"
                 >
-                  <Shield className="w-3.5 h-3.5 text-purple-500" />
+                  <Shield className="w-3.5 h-3.5 text-brand-accent" />
                   <span>{t({ id: "Enterprise.Permissions.MenuAction", message: "Permissions" })}</span>
                 </button>
               )}

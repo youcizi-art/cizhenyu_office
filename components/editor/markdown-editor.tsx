@@ -352,7 +352,7 @@ export function MarkdownEditor({
           title={t({ id: "ModeIR", message: "Instant Rendering" })}
           aria-label={t({ id: "ModeIR", message: "Instant Rendering" })}
         >
-          <Zap className="w-3.5 h-3.5 text-blue-500" />
+          <Zap className="w-3.5 h-3.5 text-primary" />
           <span className="hidden md:inline">{t({ id: "ModeIR", message: "Instant Rendering" })}</span>
         </button>
 
@@ -368,7 +368,7 @@ export function MarkdownEditor({
           title={t({ id: "ModeSplit", message: "Split View" })}
           aria-label={t({ id: "ModeSplit", message: "Split View" })}
         >
-          <Columns className="w-3.5 h-3.5 text-indigo-500" />
+          <Columns className="w-3.5 h-3.5 text-primary" />
           <span className="hidden md:inline">{t({ id: "ModeSplit", message: "Split View" })}</span>
         </button>
 

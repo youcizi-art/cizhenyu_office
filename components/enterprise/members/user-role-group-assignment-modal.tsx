@@ -353,7 +353,7 @@ export function UserRoleGroupAssignmentModal({
                       className="flex items-center justify-between p-2.5 rounded-lg bg-muted/20 border border-border text-xs"
                     >
                       <div className="flex items-center gap-2 truncate pr-2">
-                        <FileText className="w-4 h-4 text-blue-500 shrink-0" />
+                        <FileText className="w-4 h-4 text-primary shrink-0" />
                         <span className="truncate font-medium">{dp.docName}</span>
                       </div>
 

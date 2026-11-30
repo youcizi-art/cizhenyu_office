@@ -169,7 +169,7 @@ export function DocumentsToolbar({
       {displayTags.length > 0 && (
         <div className="px-3 md:px-4 py-1.5 border-b border-border/40 bg-muted/10 flex items-center gap-1.5 overflow-x-auto text-xs animate-in fade-in">
           <span className="text-[11px] text-muted-foreground flex items-center gap-1 shrink-0 font-medium mr-1">
-            <Tag className="w-3 h-3 text-sky-500" />
+            <Tag className="w-3 h-3 text-brand-cyan" />
             <span>{t({ id: "FilterByTag", message: "Tags:" })}</span>
           </span>
           <button
@@ -178,21 +178,21 @@ export function DocumentsToolbar({
             className={cn(
               "px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer shrink-0",
               selectedTag === null
-                ? "bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold border border-sky-500/20"
+                ? "bg-brand-cyan/10 text-primary dark:text-brand-cyan font-semibold border border-brand-cyan/20"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
             {t({ id: "AllTags", message: "All" })}
           </button>
           {displayTags.map((tag) => (
-            <div key={tag} className="flex items-center rounded-md border border-sky-500/20 bg-muted/30 overflow-hidden shrink-0">
+            <div key={tag} className="flex items-center rounded-md border border-brand-cyan/20 bg-muted/30 overflow-hidden shrink-0">
               <button
                 type="button"
                 onClick={() => onTagChange(selectedTag === tag ? null : tag)}
                 className={cn(
                   "px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer",
                   selectedTag === tag
-                    ? "bg-sky-500/20 text-sky-600 dark:text-sky-400 font-semibold"
+                    ? "bg-brand-cyan/20 text-primary dark:text-brand-cyan font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -202,7 +202,7 @@ export function DocumentsToolbar({
                 <button
                   type="button"
                   onClick={() => onConfigureTagPermissions(tag)}
-                  className="px-1 py-0.5 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border-l border-sky-500/20 cursor-pointer"
+                  className="px-1 py-0.5 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border-l border-brand-cyan/20 cursor-pointer"
                   title={t({ id: "Enterprise.RBAC.TagPermissions", message: "Tag Permissions" })}
                 >
                   <Shield className="w-2.5 h-2.5" />

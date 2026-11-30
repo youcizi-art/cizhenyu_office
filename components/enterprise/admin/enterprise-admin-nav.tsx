@@ -38,7 +38,7 @@ export function EnterpriseAdminNav() {
             : "text-muted-foreground hover:text-foreground hover:bg-background/40"
         )}
       >
-        <Users className="w-3.5 h-3.5 text-blue-500" />
+        <Users className="w-3.5 h-3.5 text-primary" />
         <span>{t({ id: "Enterprise.AdminNav.Members", message: "Team Members & Users" })}</span>
       </Link>
 

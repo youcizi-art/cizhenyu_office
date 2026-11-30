@@ -152,14 +152,14 @@ export function FileDetailsModal({
         {doc.tags && doc.tags.length > 0 && (
           <div className="space-y-1.5">
             <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium">
-              <Tag className="w-3.5 h-3.5 text-sky-500" />
+              <Tag className="w-3.5 h-3.5 text-brand-cyan" />
               {t({ id: "TagsLabel", message: "Tags" })}
             </span>
             <div className="flex flex-wrap gap-1">
               {doc.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20"
+                  className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-brand-cyan/10 text-primary dark:text-brand-cyan border border-brand-cyan/20"
                 >
                   #{tag}
                 </span>

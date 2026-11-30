@@ -191,7 +191,7 @@ export function ShareModal({
                 <span className="font-medium text-foreground flex items-center gap-1.5">
                   {doc.shareMode === "preview" ? (
                     <>
-                      <Eye className="w-3.5 h-3.5 text-purple-500" />
+                      <Eye className="w-3.5 h-3.5 text-brand-accent" />
                       <span>{t({ id: "SharePreviewActive", message: "Web Preview Sharing Active" })}</span>
                     </>
                   ) : (
@@ -299,7 +299,7 @@ export function ShareModal({
                     className={cn(
                       "flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer",
                       shareMode === "preview"
-                        ? "border-purple-500 bg-purple-500/10 text-purple-600 dark:text-purple-400 font-semibold shadow-2xs"
+                        ? "border-brand-accent bg-brand-accent/10 text-brand-accent dark:text-brand-accent font-semibold shadow-2xs"
                         : "border-border bg-background text-muted-foreground hover:bg-muted"
                     )}
                   >
@@ -314,7 +314,7 @@ export function ShareModal({
             <div className="p-3 rounded-xl border border-border bg-muted/20 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-foreground flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-blue-500" />
+                  <Clock className="w-3.5 h-3.5 text-primary" />
                   <span>{t({ id: "ShareExpiration", message: "Expiration Period" })}</span>
                 </span>
                 <span className="text-[11px] font-semibold text-primary font-mono bg-primary/10 px-2 py-0.5 rounded-md">

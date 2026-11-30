@@ -253,7 +253,7 @@ export function InviteMemberDialog({
         {/* 顶部标题栏 */}
         <div className="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+            <div className="p-2 rounded-xl bg-primary/10 text-primary dark:text-primary">
               {isEditMode ? <Edit2 className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
             </div>
             <div>
@@ -296,7 +296,7 @@ export function InviteMemberDialog({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="colleague@company.com"
-                  className={`w-full pl-9 pr-3 py-2 text-xs border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${
+                  className={`w-full pl-9 pr-3 py-2 text-xs border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 ${
                     isEditMode
                       ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 cursor-not-allowed border-zinc-200 dark:border-zinc-700"
                       : "bg-zinc-50 dark:bg-zinc-800/60 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
@@ -316,7 +316,7 @@ export function InviteMemberDialog({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Alice Smith"
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 text-zinc-900 dark:text-zinc-100"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-zinc-900 dark:text-zinc-100"
                 />
               </div>
             </div>
@@ -338,7 +338,7 @@ export function InviteMemberDialog({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 text-zinc-900 dark:text-zinc-100"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-zinc-900 dark:text-zinc-100"
                 />
               </div>
             </div>
@@ -353,7 +353,7 @@ export function InviteMemberDialog({
                 <select
                   value={departmentId || ""}
                   onChange={(e) => setDepartmentId(e.target.value || null)}
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 text-zinc-900 dark:text-zinc-100 cursor-pointer"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-zinc-900 dark:text-zinc-100 cursor-pointer"
                 >
                   <option value="">{t({ id: "Enterprise.Members.NoDepartment", message: "None (Unassigned)" })}</option>
                   {departments.map((dept) => (
@@ -372,11 +372,11 @@ export function InviteMemberDialog({
                     type="checkbox"
                     checked={isAdminGrant}
                     onChange={(e) => setIsAdminGrant(e.target.checked)}
-                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+                    className="w-4 h-4 rounded text-primary focus:ring-primary"
                   />
                   <div>
                     <div className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                      <Shield className="w-3.5 h-3.5 text-purple-500" />
+                      <Shield className="w-3.5 h-3.5 text-brand-accent" />
                       <span>{t({ id: "Enterprise.Role.GrantSuperAdmin", message: "Grant Organization Administrator" })}</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground">
@@ -408,7 +408,7 @@ export function InviteMemberDialog({
                 placeholder={t({ id: "Enterprise.Members.SearchGroups", message: "Search role groups..." })}
                 value={groupSearch}
                 onChange={(e) => setGroupSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 text-zinc-900 dark:text-zinc-100"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary text-zinc-900 dark:text-zinc-100"
               />
             </div>
 
@@ -431,7 +431,7 @@ export function InviteMemberDialog({
                       onClick={() => toggleGroup(g.id)}
                       className={`flex items-center justify-between p-2 rounded-lg text-left transition-all cursor-pointer border ${
                         isChecked
-                          ? "bg-blue-50 dark:bg-blue-900/20 border-blue-500/40 text-blue-700 dark:text-blue-300"
+                          ? "bg-secondary dark:bg-primary/15 border-primary/40 text-primary dark:text-primary"
                           : "bg-white dark:bg-zinc-900 border-zinc-200/60 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300"
                       }`}
                     >
@@ -449,7 +449,7 @@ export function InviteMemberDialog({
                       <div
                         className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
                           isChecked
-                            ? "bg-blue-600 border-blue-600 text-white"
+                            ? "bg-primary border-primary text-primary-foreground"
                             : "border-zinc-300 dark:border-zinc-700"
                         }`}
                       >
@@ -481,7 +481,7 @@ export function InviteMemberDialog({
             <button
               type="submit"
               disabled={loading}
-              className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-primary hover:bg-primary/90 rounded-xl shadow-md shadow-primary/20 transition-all disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
                 <>

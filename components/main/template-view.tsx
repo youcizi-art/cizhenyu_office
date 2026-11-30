@@ -65,7 +65,7 @@ export function TemplateView({
       case "pptx":
         return "text-orange-600 bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-900/50 dark:text-orange-400";
       case "docx":
-        return "text-blue-600 bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/50 dark:text-blue-400";
+        return "text-primary bg-secondary border-primary/25 dark:bg-primary/15 dark:border-primary/30 dark:text-primary";
       case "xlsx":
         return "text-green-600 bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-900/50 dark:text-green-400";
       default:

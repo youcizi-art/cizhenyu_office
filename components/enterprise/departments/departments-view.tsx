@@ -295,7 +295,7 @@ export function DepartmentsView() {
                 {/* 部门下属成员卡片列表 */}
                 <div className="space-y-3">
                   <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-blue-500" />
+                    <Users className="w-3.5 h-3.5 text-primary" />
                     <span>{t({ id: "Enterprise.Dept.StaffList", message: "Department Staff" })}</span>
                   </h4>
 

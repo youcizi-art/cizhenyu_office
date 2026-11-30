@@ -15,13 +15,13 @@ interface Props {
 function ScopeIcon({ type }: { type: PermissionScopeType }) {
   switch (type) {
     case "document":
-      return <FileText className="h-3.5 w-3.5 text-blue-500" />;
+      return <FileText className="h-3.5 w-3.5 text-primary" />;
     case "category":
       return <Layers className="h-3.5 w-3.5 text-amber-500" />;
     case "tag":
       return <Tag className="h-3.5 w-3.5 text-emerald-500" />;
     case "file_type":
-      return <Shield className="h-3.5 w-3.5 text-purple-500" />;
+      return <Shield className="h-3.5 w-3.5 text-brand-accent" />;
   }
 }
 

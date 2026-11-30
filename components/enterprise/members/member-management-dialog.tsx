@@ -57,13 +57,13 @@ export function MemberManagementDialog({ isOpen, onClose }: MemberManagementDial
           {/* Header */}
           <div className="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800 shrink-0">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <div className="p-2.5 rounded-xl bg-primary/10 text-primary dark:text-primary">
                 <Users className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                   <span>{org?.name || t({ id: "Enterprise.Members.WorkspaceTitle", message: "Workspace Members" })}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:text-primary font-medium">
                     {t({ id: "Enterprise.Plan.LtdBadge", message: "Enterprise LTD" })}
                   </span>
                 </h2>
@@ -80,7 +80,7 @@ export function MemberManagementDialog({ isOpen, onClose }: MemberManagementDial
               {isAdmin && (
                 <button
                   onClick={() => setIsInviteOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-all cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>{t({ id: "Enterprise.Members.AddBtn", message: "Add Member" })}</span>
@@ -110,7 +110,7 @@ export function MemberManagementDialog({ isOpen, onClose }: MemberManagementDial
               <div className="flex-1 h-2 rounded-full bg-zinc-200 dark:bg-zinc-700 overflow-hidden">
                 <div
                   className={`h-full transition-all duration-500 rounded-full ${
-                    usagePercent >= 90 ? "bg-red-500" : "bg-blue-600"
+                    usagePercent >= 90 ? "bg-red-500" : "bg-primary"
                   }`}
                   style={{ width: `${usagePercent}%` }}
                 />
@@ -123,7 +123,7 @@ export function MemberManagementDialog({ isOpen, onClose }: MemberManagementDial
           <div className="flex-1 overflow-y-auto pr-1">
             {loading ? (
               <div className="py-16 flex flex-col items-center justify-center gap-2 text-zinc-400">
-                <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
                 <span className="text-xs">
                   {t({ id: "Enterprise.Common.Loading", message: "Loading members..." })}
                 </span>

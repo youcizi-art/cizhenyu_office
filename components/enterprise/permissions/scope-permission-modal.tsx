@@ -138,7 +138,7 @@ export function ScopePermissionModal({
       case "tag":
         return <Tag className="w-5 h-5 text-emerald-500" />;
       default:
-        return <FileText className="w-5 h-5 text-blue-500" />;
+        return <FileText className="w-5 h-5 text-primary" />;
     }
   };
 

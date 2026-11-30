@@ -230,11 +230,11 @@ export function Sidebar({ pathname }: SidebarProps) {
                   className={cn(
                     "w-10 h-10 mx-auto flex items-center justify-center rounded-xl transition-all cursor-pointer",
                     pathname === "/permissions"
-                      ? "bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                      ? "bg-brand-accent/10 text-brand-accent dark:text-brand-accent"
                       : "text-muted-foreground hover:bg-sidebar-hover hover:text-foreground"
                   )}
                 >
-                  <Shield className="w-5 h-5 text-purple-500" />
+                  <Shield className="w-5 h-5 text-brand-accent" />
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="right">
@@ -247,11 +247,11 @@ export function Sidebar({ pathname }: SidebarProps) {
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium cursor-pointer",
                 pathname === "/permissions"
-                  ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 font-semibold"
+                  ? "bg-brand-accent/10 text-brand-accent dark:text-brand-accent font-semibold"
                   : "text-foreground hover:bg-sidebar-hover"
               )}
             >
-              <Shield className="w-5 h-5 shrink-0 text-purple-500" />
+              <Shield className="w-5 h-5 shrink-0 text-brand-accent" />
               <span className="truncate">{t({ id: "Enterprise.Sidebar.Permissions", message: "Role Groups & RBAC" })}</span>
             </Link>
           )

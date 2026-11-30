@@ -97,7 +97,7 @@ export function EditTagsModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
       <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95">
         <div className="flex items-center gap-2 mb-3">
-          <div className="p-2 rounded-xl bg-sky-500/10 text-sky-500">
+          <div className="p-2 rounded-xl bg-brand-cyan/10 text-brand-cyan">
             <Tag className="w-5 h-5" />
           </div>
           <h2 className="text-base font-semibold text-foreground">
@@ -183,7 +183,7 @@ export function EditTagsModal({
                       : "hover:bg-muted text-foreground"
                   )}
                 >
-                  <Tag className="w-3 h-3 text-sky-500 shrink-0" />
+                  <Tag className="w-3 h-3 text-brand-cyan shrink-0" />
                   <span className="truncate">#{suggestion}</span>
                 </div>
               ))}

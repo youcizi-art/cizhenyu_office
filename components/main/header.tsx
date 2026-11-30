@@ -41,7 +41,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
       type: "docx",
       icon: FileText,
       color:
-        "text-blue-600 bg-blue-50 dark:bg-blue-900/40 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60",
+        "text-primary bg-secondary dark:bg-primary/20 dark:text-primary hover:bg-secondary dark:hover:bg-primary/25",
     },
     {
       type: "xlsx",
@@ -65,7 +65,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
       type: "md",
       icon: FileCode2,
       color:
-        "text-purple-600 bg-purple-50 dark:bg-purple-900/40 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/60",
+        "text-brand-accent bg-accent dark:bg-brand-accent/20 dark:text-brand-accent hover:bg-accent dark:hover:bg-brand-accent/25",
     },
   ];
 
@@ -111,7 +111,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
                 </Link>
                 <Link
                   href="/members"
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs transition-all border bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 cursor-pointer"
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs transition-all border bg-primary/10 border-primary/20 text-primary dark:text-primary hover:bg-primary/20 cursor-pointer"
                   title={t({ id: "Enterprise.Header.ManageTeam", message: "Manage Workspace Members" })}
                 >
                   <Building2 className="w-3.5 h-3.5" />
@@ -144,7 +144,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
         ) : (
           <button
             onClick={() => setShowEnterpriseLogin(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 transition-all cursor-pointer ml-1"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-primary dark:text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 transition-all cursor-pointer ml-1"
           >
             <Building2 className="w-3.5 h-3.5" />
             <span>{t({ id: "Enterprise.Header.EnterpriseEdition", message: "Enterprise" })}</span>

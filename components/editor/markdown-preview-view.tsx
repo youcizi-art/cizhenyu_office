@@ -343,7 +343,7 @@ export function MarkdownPreviewView({
       {/* 顶部沉浸式阅读导航栏 */}
       <header className="h-12 border-b border-border/80 bg-background/90 px-4 flex items-center justify-between z-30 shrink-0 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-accent/10 text-brand-accent dark:text-brand-accent shrink-0">
             <FileText className="h-4 w-4" />
           </div>
           <div className="min-w-0">
@@ -351,7 +351,7 @@ export function MarkdownPreviewView({
               <h1 className="text-xs font-bold truncate text-foreground max-w-[160px] sm:max-w-xs md:max-w-md" title={docName}>
                 {docName}
               </h1>
-              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-semibold text-purple-600 dark:text-purple-400 border border-purple-500/20 shrink-0">
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-accent/10 px-2 py-0.5 text-[10px] font-semibold text-brand-accent dark:text-brand-accent border border-brand-accent/20 shrink-0">
                 <Eye className="w-2.5 h-2.5" />
                 {t({ id: "OnlineReading", message: "Online Reading" })}
               </span>

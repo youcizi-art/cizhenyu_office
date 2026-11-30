@@ -31,7 +31,7 @@ export function RoleBadge({ role, size = "md" }: RoleBadgeProps) {
     case "admin":
       return (
         <span
-          className={`inline-flex items-center gap-1 font-medium rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 ${
+          className={`inline-flex items-center gap-1 font-medium rounded-full bg-primary/10 text-primary dark:text-primary border border-primary/20 ${
             isSm ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs"
           }`}
         >
@@ -80,7 +80,7 @@ export function DocPermissionBadge({ permission, size = "md" }: DocPermissionBad
     case "owner":
       return (
         <span
-          className={`inline-flex items-center gap-1 font-semibold rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 ${
+          className={`inline-flex items-center gap-1 font-semibold rounded-full bg-brand-accent/10 text-brand-accent dark:text-brand-accent border border-brand-accent/20 ${
             isSm ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs"
           }`}
         >
@@ -102,7 +102,7 @@ export function DocPermissionBadge({ permission, size = "md" }: DocPermissionBad
     case "commenter":
       return (
         <span
-          className={`inline-flex items-center gap-1 font-medium rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 ${
+          className={`inline-flex items-center gap-1 font-medium rounded-full bg-primary/10 text-primary dark:text-primary border border-primary/20 ${
             isSm ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs"
           }`}
         >

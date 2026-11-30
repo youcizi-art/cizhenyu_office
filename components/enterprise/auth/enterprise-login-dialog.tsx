@@ -45,12 +45,12 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="relative w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-6 overflow-hidden">
         {/* 背景光斑效果 */}
-        <div className="absolute -top-12 -right-12 w-36 h-36 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute -bottom-12 -left-12 w-36 h-36 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -top-12 -right-12 w-36 h-36 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-12 -left-12 w-36 h-36 bg-brand-accent/10 rounded-full blur-2xl pointer-events-none" />
 
         <div className="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+            <div className="p-2 rounded-xl bg-primary/10 text-primary dark:text-primary">
               <Building2 className="w-5 h-5" />
             </div>
             <div>
@@ -104,7 +104,7 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
                       id: "Enterprise.Auth.OrgNamePlaceholder",
                       message: "e.g. Acme Corporation",
                     })}
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-zinc-900 dark:text-zinc-100"
+                    className="w-full pl-9 pr-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -124,7 +124,7 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
                       id: "Enterprise.Auth.AdminNamePlaceholder",
                       message: "e.g. John Doe",
                     })}
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-zinc-900 dark:text-zinc-100"
+                    className="w-full pl-9 pr-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -143,7 +143,7 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@company.com"
-                className="w-full pl-9 pr-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-zinc-900 dark:text-zinc-100"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-zinc-900 dark:text-zinc-100"
               />
             </div>
           </div>
@@ -160,7 +160,7 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-9 pr-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-zinc-900 dark:text-zinc-100"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-zinc-900 dark:text-zinc-100"
               />
             </div>
           </div>
@@ -169,7 +169,7 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium text-sm shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary/90 active:bg-primary text-white font-medium text-sm shadow-md shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {loading ? (
                 <>
@@ -200,7 +200,7 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
             <button
               type="button"
               onClick={() => setIsBootstrapMode(!isBootstrapMode)}
-              className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-xs text-primary dark:text-primary hover:underline"
             >
               {isBootstrapMode
                 ? t({

@@ -49,7 +49,7 @@ export function EnterpriseDashboardView() {
   return (
     <div className="space-y-6 pb-12">
       {/* 顶部企业欢迎横幅 */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 p-6 backdrop-blur-xl dark:border-white/10 dark:from-blue-950/30 dark:via-indigo-950/30 dark:to-purple-950/30">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-r from-primary/10 via-brand-cyan/10 to-brand-accent/10 p-6 backdrop-blur-xl dark:border-white/10 dark:from-primary/20 dark:via-brand-cyan/15 dark:to-brand-accent/15">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">

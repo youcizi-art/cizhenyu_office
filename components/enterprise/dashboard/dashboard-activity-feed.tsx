@@ -28,7 +28,7 @@ export function DashboardActivityFeed({ activities }: DashboardActivityFeedProps
       case "lock_acquire":
         return {
           icon: FileEdit,
-          color: "text-blue-500 bg-blue-500/10",
+          color: "text-primary bg-primary/10",
           label: t({ id: "Enterprise.Activity.Edit", message: "Edited Document" }),
         };
       case "doc_share":
@@ -41,7 +41,7 @@ export function DashboardActivityFeed({ activities }: DashboardActivityFeedProps
       case "member_add":
         return {
           icon: UserPlus,
-          color: "text-purple-500 bg-purple-500/10",
+          color: "text-brand-accent bg-brand-accent/10",
           label: t({ id: "Enterprise.Activity.Joined", message: "Member Joined" }),
         };
       case "perm_change":

@@ -58,7 +58,7 @@ export function MembersView() {
             <div>
               <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
                 <span>{org?.name || t({ id: "Enterprise.Members.WorkspaceTitle", message: "Workspace Members" })}</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:text-primary font-medium">
                   {t({ id: "Enterprise.Plan.LtdBadge", message: "Enterprise LTD" })}
                 </span>
               </h1>
@@ -76,7 +76,7 @@ export function MembersView() {
               <button
                 type="button"
                 onClick={() => setIsInviteOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-all cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>{t({ id: "Enterprise.Members.AddBtn", message: "Add Member" })}</span>

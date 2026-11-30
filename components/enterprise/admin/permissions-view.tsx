@@ -181,7 +181,7 @@ export function PermissionsView() {
             <div>
               <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
                 <span>{t({ id: "Enterprise.RBAC.PageTitle", message: "Enterprise Permissions & RBAC" })}</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 font-medium">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-brand-accent/10 text-brand-accent dark:text-brand-accent font-medium">
                   {t({ id: "Enterprise.Plan.LtdBadge", message: "Enterprise LTD" })}
                 </span>
               </h1>

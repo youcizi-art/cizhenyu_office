@@ -35,14 +35,14 @@ export function MemberDocPermissionsEditor({
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <Shield className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+            <Shield className="w-3.5 h-3.5 text-brand-accent dark:text-brand-accent" />
             <span>
               {t({
                 id: "Enterprise.Members.DocPermissionsTitle",
                 message: "Individual Document Permission Overrides (Highest Priority)",
               })}
             </span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 font-mono">
+            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-brand-accent/10 text-brand-accent dark:text-brand-accent font-mono">
               {items.length}
             </span>
           </div>
@@ -57,7 +57,7 @@ export function MemberDocPermissionsEditor({
         <button
           type="button"
           onClick={onOpenDocPicker}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 text-purple-700 dark:text-purple-300 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-accent/10 hover:bg-brand-accent/20 text-brand-accent dark:text-brand-accent text-xs font-semibold transition-colors cursor-pointer shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{t({ id: "Enterprise.Members.PickDocsBtn", message: "Assign Specific Documents" })}</span>
@@ -82,7 +82,7 @@ export function MemberDocPermissionsEditor({
               className="flex items-center justify-between p-2.5 rounded-xl border border-border/80 bg-background hover:bg-muted/30 transition-colors text-xs"
             >
               <div className="flex items-center gap-2.5 min-w-0 pr-3">
-                <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary dark:text-primary flex items-center justify-center shrink-0">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">

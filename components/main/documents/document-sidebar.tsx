@@ -205,7 +205,7 @@ export function DocumentSidebar({
                     onClick={() => onOpenCreateCategory(category.id)}
                     className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-muted text-foreground transition-colors cursor-pointer text-left"
                   >
-                    <FolderPlus className="w-3.5 h-3.5 text-sky-500" />
+                    <FolderPlus className="w-3.5 h-3.5 text-brand-cyan" />
                     <span>{t({ id: "AddSubCategory", message: "Add Sub-Category" })}</span>
                   </button>
 

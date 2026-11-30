@@ -48,9 +48,9 @@ export function DashboardQuickActions({
         <button
           type="button"
           onClick={() => handleCreateDocument("docx")}
-          className="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/60 bg-slate-50/50 hover:bg-blue-50/50 hover:border-blue-300 dark:border-white/5 dark:bg-white/5 dark:hover:bg-blue-500/10 dark:hover:border-blue-500/30 transition-all cursor-pointer group text-center"
+          className="flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-muted/50 hover:bg-secondary/50 hover:border-primary/30 dark:border-white/5 dark:bg-white/5 dark:hover:bg-primary/10 dark:hover:border-primary/30 transition-all cursor-pointer group text-center"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 group-hover:scale-105 transition-transform mb-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-primary group-hover:scale-105 transition-transform mb-2">
             <FileText className="h-5 w-5" />
           </div>
           <span className="text-xs font-medium text-foreground">
@@ -93,9 +93,9 @@ export function DashboardQuickActions({
         <button
           type="button"
           onClick={() => handleCreateDocument("md")}
-          className="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/60 bg-slate-50/50 hover:bg-indigo-50/50 hover:border-indigo-300 dark:border-white/5 dark:bg-white/5 dark:hover:bg-indigo-500/10 dark:hover:border-indigo-500/30 transition-all cursor-pointer group text-center"
+          className="flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-muted/50 hover:bg-secondary/50 hover:border-primary/30 dark:border-white/5 dark:bg-white/5 dark:hover:bg-primary/10 dark:hover:border-primary/30 transition-all cursor-pointer group text-center"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:scale-105 transition-transform mb-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-primary group-hover:scale-105 transition-transform mb-2">
             <FileCode2 className="h-5 w-5" />
           </div>
           <span className="text-xs font-medium text-foreground">
@@ -109,9 +109,9 @@ export function DashboardQuickActions({
           <button
             type="button"
             onClick={onOpenMembers}
-            className="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/60 bg-slate-50/50 hover:bg-purple-50/50 hover:border-purple-300 dark:border-white/5 dark:bg-white/5 dark:hover:bg-purple-500/10 dark:hover:border-purple-500/30 transition-all cursor-pointer group text-center"
+            className="flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-muted/50 hover:bg-accent/50 hover:border-brand-accent/30 dark:border-white/5 dark:bg-white/5 dark:hover:bg-brand-accent/10 dark:hover:border-brand-accent/30 transition-all cursor-pointer group text-center"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform mb-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent dark:text-brand-accent group-hover:scale-105 transition-transform mb-2">
               <Users className="h-5 w-5" />
             </div>
             <span className="text-xs font-medium text-foreground">

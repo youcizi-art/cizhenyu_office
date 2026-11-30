@@ -260,10 +260,10 @@ export function FilePickerCard({
                   e.stopPropagation();
                   handleFolderPick("documents");
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 bg-white/80 border border-border/50 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all text-sm font-medium group shadow-sm"
+                className="flex items-center gap-1.5 px-4 py-2 bg-white/80 border border-border/50 rounded-lg hover:border-primary/40 hover:bg-secondary transition-all text-sm font-medium group shadow-sm"
               >
-                <FileText className="w-4 h-4 text-blue-600 group-hover:text-blue-700" />
-                <span className="text-gray-700 group-hover:text-blue-700">
+                <FileText className="w-4 h-4 text-primary group-hover:text-primary" />
+                <span className="text-gray-700 group-hover:text-primary">
                   {t("Docs")}
                 </span>
               </button>

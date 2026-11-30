@@ -130,7 +130,7 @@ export function DocPermissionDialog({
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
+            <div className="p-2 rounded-xl bg-brand-accent/10 text-brand-accent dark:text-brand-accent">
               <Shield className="w-5 h-5" />
             </div>
             <div>
@@ -156,7 +156,7 @@ export function DocPermissionDialog({
             <select
               value={selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
-              className="w-full text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
+              className="w-full text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-primary/30"
             >
               <option value="">
                 {t({ id: "Enterprise.Permissions.SelectUserPlaceholder", message: "Choose a team member..." })}
@@ -172,7 +172,7 @@ export function DocPermissionDialog({
           <select
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value as any)}
-            className="text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-2.5 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
+            className="text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-2.5 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
             <option value="editor">
               {t({ id: "Enterprise.Permission.Editor", message: "Can Edit" })}
@@ -185,7 +185,7 @@ export function DocPermissionDialog({
           <button
             type="submit"
             disabled={!selectedUserId || submitting}
-            className="flex items-center gap-1 px-3 py-2 text-xs font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-xl transition-all disabled:opacity-40 cursor-pointer shadow-sm shrink-0"
+            className="flex items-center gap-1 px-3 py-2 text-xs font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl transition-all disabled:opacity-40 cursor-pointer shadow-sm shrink-0"
           >
             {submitting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -200,7 +200,7 @@ export function DocPermissionDialog({
         <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl max-h-64 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
           {loading ? (
             <div className="py-8 flex justify-center text-zinc-400">
-              <Loader2 className="w-5 h-5 animate-spin text-purple-500" />
+              <Loader2 className="w-5 h-5 animate-spin text-brand-accent" />
             </div>
           ) : permissions.length === 0 ? (
             <div className="py-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
@@ -218,7 +218,7 @@ export function DocPermissionDialog({
                   className="p-3 flex items-center justify-between gap-3 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 font-semibold flex items-center justify-center text-xs shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-brand-accent/10 text-brand-accent dark:text-brand-accent font-semibold flex items-center justify-center text-xs shrink-0">
                       {p.userName.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">

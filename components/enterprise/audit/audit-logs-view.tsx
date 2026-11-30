@@ -34,9 +34,9 @@ const ACTION_COLORS: Record<string, { bg: string; text: string }> = {
   LOCK_ACQUIRE: { bg: "bg-amber-500/10", text: "text-amber-600 dark:text-amber-400" },
   LOCK_RELEASE: { bg: "bg-emerald-500/10", text: "text-emerald-600 dark:text-emerald-400" },
   LOCK_FORCE_TAKEOVER: { bg: "bg-rose-500/10", text: "text-rose-600 dark:text-rose-400" },
-  LOGIN: { bg: "bg-blue-500/10", text: "text-blue-600 dark:text-blue-400" },
-  DOC_CREATE: { bg: "bg-purple-500/10", text: "text-purple-600 dark:text-purple-400" },
-  DOC_UPDATE: { bg: "bg-indigo-500/10", text: "text-indigo-600 dark:text-indigo-400" },
+  LOGIN: { bg: "bg-primary/10", text: "text-primary dark:text-primary" },
+  DOC_CREATE: { bg: "bg-brand-accent/10", text: "text-brand-accent dark:text-brand-accent" },
+  DOC_UPDATE: { bg: "bg-primary/10", text: "text-primary dark:text-primary" },
   DOC_DELETE: { bg: "bg-rose-500/10", text: "text-rose-600 dark:text-rose-400" },
   MEMBER_CREATE: { bg: "bg-teal-500/10", text: "text-teal-600 dark:text-teal-400" },
   MEMBER_DELETE: { bg: "bg-rose-500/10", text: "text-rose-600 dark:text-rose-400" },
@@ -238,7 +238,7 @@ export function AuditLogsView() {
             <div>
               <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
                 <span>{t({ id: "Enterprise.Audit.PageTitle", message: "Compliance & Audit Trail" })}</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 font-medium">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-brand-accent/10 text-brand-accent dark:text-brand-accent font-medium">
                   {t({ id: "Enterprise.Plan.LtdBadge", message: "Enterprise LTD" })}
                 </span>
               </h1>
