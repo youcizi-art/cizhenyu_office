@@ -49,3 +49,6 @@ next-env.d.ts
 .tef_dist/*
   
 .wrangler
+
+.tmp-*/*
+scripts/_leftovers/*
