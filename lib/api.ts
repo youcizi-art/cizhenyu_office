@@ -130,6 +130,29 @@ export async function logout(): Promise<void> {
 }
 
 /**
+ * Change site access key (persisted to R2 immediately)
+ */
+export async function changeAccessKey(
+  currentPassword: string,
+  newPassword: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const res = await fetch("/api/auth/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { success: false, error: data.error || "Failed to update access key" };
+    }
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: "Network request error: " + String(err) };
+  }
+}
+
+/**
  * 内部 API 请求辅助函数，自动拦截 401 触发未登录弹窗
  */
 async function fetchWithAuth(url: string, init?: RequestInit): Promise<Response> {

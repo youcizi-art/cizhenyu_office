@@ -15,13 +15,15 @@ import { useExtracted } from "next-intl";
 import { cn } from "@/lib/utils";
 
 import { useAuth } from "@/components/auth-guard";
-import { LogOut } from "lucide-react";
+import { ChangeAccessKeyModal } from "@/components/auth/change-access-key-modal";
+import { KeyRound, LogOut } from "lucide-react";
 
 export function Header({ children }: PropsWithChildren<{ className?: string }>) {
   const router = useRouter();
   const t = useExtracted();
   const { requiresPassword, isAuthenticated, handleLogout } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showChangeAccessKey, setShowChangeAccessKey] = useState(false);
 
   const quickActions = [
     {
@@ -85,17 +87,30 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
         ))}
 
         {requiresPassword && isAuthenticated && (
-          <button
-            onClick={() => setShowLogoutConfirm(true)}
-            className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all flex items-center justify-center cursor-pointer ml-2"
-            title={t({ id: "LogOut", message: "Log Out" })}
-          >
-            <LogOut className="w-5 h-5" />
-          </button>
+          <>
+            <button
+              onClick={() => setShowChangeAccessKey(true)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-all flex items-center justify-center cursor-pointer ml-2"
+              title={t({ id: "ChangeAccessKeyTitle", message: "Change Access Key" })}
+            >
+              <KeyRound className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => setShowLogoutConfirm(true)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all flex items-center justify-center cursor-pointer"
+              title={t({ id: "LogOut", message: "Log Out" })}
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          </>
         )}
       </div>
 
-      {/* 退出登录确认弹窗 */}
+      <ChangeAccessKeyModal
+        open={showChangeAccessKey}
+        onClose={() => setShowChangeAccessKey(false)}
+      />
+
       {showLogoutConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl text-foreground space-y-4">

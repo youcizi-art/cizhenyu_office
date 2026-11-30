@@ -1,14 +1,17 @@
 import { PagesContext } from "../../types";
-import { jsonResponse, verifyAuth, getConfiguredPassword } from "../../utils";
+import {
+  jsonResponse,
+  resolveAccessPassword,
+  verifyAuthToken,
+} from "../../utils";
 
 /**
- * 校验当前登录态
+ * Check current session against the latest resolved access key
  */
 export async function onRequestGet(context: PagesContext): Promise<Response> {
   const { request, env } = context;
-  const configuredPassword = getConfiguredPassword(env);
+  const configuredPassword = await resolveAccessPassword(env);
 
-  // 未配置密码则始终视为已登录（开放模式）
   if (!configuredPassword) {
     return jsonResponse({
       authenticated: true,
@@ -16,7 +19,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     });
   }
 
-  const isValid = await verifyAuth(request, env);
+  const isValid = await verifyAuthToken(request, configuredPassword);
   return jsonResponse({
     authenticated: isValid,
     requiresPassword: true,

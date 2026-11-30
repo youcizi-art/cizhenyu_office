@@ -1,4 +1,12 @@
 import { Env, MetadataIndex, R2Bucket, DocumentMeta } from "./types";
+import { resolveAccessPassword } from "./lib/access-password";
+
+export {
+  resolveAccessPassword,
+  saveAccessPassword,
+  clearAccessPassword,
+  getEnvBootstrapPassword,
+} from "./lib/access-password";
 
 const METADATA_KEY = "_app/metadata.json";
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 天有效期
@@ -21,13 +29,6 @@ export function jsonResponse(data: unknown, status = 200, headers: Record<string
  */
 export function errorResponse(message: string, status = 400): Response {
   return jsonResponse({ error: message, success: false }, status);
-}
-
-/**
- * 获取系统配置的访问密码
- */
-export function getConfiguredPassword(env: Env): string | null {
-  return env.PASSWORD || env.ACCESS_KEY || null;
 }
 
 /**
@@ -60,21 +61,19 @@ export async function createAuthToken(secret: string): Promise<string> {
 /**
  * 校验请求的身份认证
  */
-export async function verifyAuth(request: Request, env: Env): Promise<boolean> {
-  const configuredPassword = getConfiguredPassword(env);
-  // 如果环境变量未配置密码，则默认无需认证（方便快速预览或本地免密测试）
-  if (!configuredPassword) {
-    return true;
-  }
-
-  // 1. 从 Authorization 请求头获取
+/**
+ * Validate office_auth_token (Bearer or Cookie) against a known access key
+ */
+export async function verifyAuthToken(
+  request: Request,
+  configuredPassword: string
+): Promise<boolean> {
   let token: string | null = null;
   const authHeader = request.headers.get("Authorization");
   if (authHeader && authHeader.startsWith("Bearer ")) {
     token = authHeader.substring(7).trim();
   }
 
-  // 2. 从 Cookie 获取
   if (!token) {
     const cookieHeader = request.headers.get("Cookie");
     if (cookieHeader) {
@@ -97,11 +96,19 @@ export async function verifyAuth(request: Request, env: Env): Promise<boolean> {
   const [timestampStr, providedSig] = parts;
   const timestamp = parseInt(timestampStr, 10);
   if (isNaN(timestamp) || Date.now() - timestamp > TOKEN_TTL_MS) {
-    return false; // Token 过期或格式异常
+    return false;
   }
 
   const expectedSig = await generateHmac(configuredPassword, timestampStr);
   return expectedSig === providedSig;
+}
+
+export async function verifyAuth(request: Request, env: Env): Promise<boolean> {
+  const configuredPassword = await resolveAccessPassword(env);
+  if (!configuredPassword) {
+    return true;
+  }
+  return verifyAuthToken(request, configuredPassword);
 }
 
 /**
