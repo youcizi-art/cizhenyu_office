@@ -30,7 +30,7 @@ export function DashboardQuickActions({
   const router = useRouter();
   const { isAdmin } = useEnterprise();
 
-  const handleCreateDocument = (type: "docx" | "xlsx" | "pptx" | "md") => {
+  const handleCreateDocument = (type: "docx" | "xlsx" | "pptx" | "md" | "code") => {
     router.push(getNewUrl(type));
   };
 
@@ -102,6 +102,21 @@ export function DashboardQuickActions({
             {t({ id: "NewMarkdown", message: "Markdown" })}
           </span>
           <span className="text-[10px] text-muted-foreground mt-0.5">.md</span>
+        </button>
+
+        {/* 新建 Code */}
+        <button
+          type="button"
+          onClick={() => handleCreateDocument("code")}
+          className="flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-muted/50 hover:bg-secondary/50 hover:border-primary/30 dark:border-white/5 dark:bg-white/5 dark:hover:bg-primary/10 dark:hover:border-primary/30 transition-all cursor-pointer group text-center"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-primary group-hover:scale-105 transition-transform mb-2">
+            <FileCode2 className="h-5 w-5" />
+          </div>
+          <span className="text-xs font-medium text-foreground">
+            {t({ id: "NewCodeFile", message: "Code" })}
+          </span>
+          <span className="text-[10px] text-muted-foreground mt-0.5">.ts</span>
         </button>
 
         {/* 管理员专属: 成员管理 */}

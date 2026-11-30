@@ -67,6 +67,12 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
       color:
         "text-brand-accent bg-accent dark:bg-brand-accent/20 dark:text-brand-accent hover:bg-accent dark:hover:bg-brand-accent/25",
     },
+    {
+      type: "code",
+      icon: FileCode2,
+      color:
+        "text-primary bg-secondary dark:bg-primary/20 dark:text-primary hover:bg-secondary dark:hover:bg-primary/25",
+    },
   ];
 
   return (

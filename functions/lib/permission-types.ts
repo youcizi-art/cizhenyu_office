@@ -23,7 +23,7 @@ export const RESOURCE_TYPE_CAPABILITIES: Record<SystemResourceType, DocumentActi
 
 export function getResourceType(fileType: string): SystemResourceType {
   const ext = (fileType || "").toLowerCase().replace(/^\./, "");
-  if (["docx", "doc", "xlsx", "xls", "pptx", "ppt", "pdf", "md"].includes(ext)) {
+  if (["docx", "doc", "xlsx", "xls", "pptx", "ppt", "pdf", "md", "code"].includes(ext)) {
     return "office";
   }
   if (["png", "jpg", "jpeg", "gif", "webp", "svg", "mp4", "webm", "mp3", "wav", "image", "video", "audio"].includes(ext)) {

@@ -68,6 +68,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
       if (typeFilter === "PowerPoint" && doc.type !== "pptx" && doc.type !== "ppt") return false;
       if (typeFilter === "PDF" && doc.type !== "pdf") return false;
       if (typeFilter === "Markdown" && doc.type !== "md") return false;
+      if (typeFilter === "Code" && doc.type !== "code") return false;
       if (typeFilter === "Image" && doc.type !== "image") return false;
       if (typeFilter === "Video" && doc.type !== "video") return false;
       if (typeFilter === "Audio" && doc.type !== "audio") return false;

@@ -27,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "@/utils/recent-files";
 import { MarkdownPreviewView } from "@/components/editor/markdown-preview-view";
+import { CodeEditor } from "@/components/editor/code-editor";
 import { MediaShareView } from "@/components/share/media-share-view";
 import { ShareCountdownBadge } from "@/components/share/share-countdown-badge";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -67,6 +68,7 @@ function ShareDownloadContent() {
   const isPreviewableDoc =
     docTypeLower === "md" ||
     docTypeLower === "markdown" ||
+    docTypeLower === "code" ||
     docTypeLower === "image" ||
     docTypeLower === "video" ||
     docTypeLower === "audio";
@@ -90,18 +92,19 @@ function ShareDownloadContent() {
         const isMedia =
           info.type === "image" || info.type === "video" || info.type === "audio";
         const isMd = info.type === "md";
+        const isCode = info.type === "code";
         const wantsPreview = info.shareMode === "preview" || queryMode === "preview";
 
         if (wantsPreview) {
           if (!info.requiresPassword) {
-            if (isMd) {
+            if (isMd || isCode) {
               const content = await getShareContent(token);
               setMarkdownContent(content);
             } else if (isMedia) {
               setMediaVerified(true);
             }
           } else if (initialKey.trim()) {
-            if (isMd) {
+            if (isMd || isCode) {
               try {
                 const content = await getShareContent(token, initialKey.trim());
                 setMarkdownContent(content);
@@ -208,7 +211,7 @@ function ShareDownloadContent() {
     setIsVerifying(true);
 
     try {
-      if (docInfo.type === "md") {
+      if (docInfo.type === "md" || docInfo.type === "code") {
         const content = await getShareContent(token, passcode.trim());
         setMarkdownContent(content);
         setVerifiedKey(passcode.trim());
@@ -313,6 +316,26 @@ function ShareDownloadContent() {
           updatedAt={docInfo.updatedAt}
           onDownload={() => handleDownload()}
         />
+        <ShareCountdownBadge
+          expiresAt={docInfo.shareExpiresAt}
+          serverTime={docInfo.serverTime}
+        />
+      </>
+    );
+  }
+
+  if (isPreviewMode && docInfo.type === "code" && markdownContent !== null) {
+    return (
+      <>
+        <div className="min-h-screen bg-background flex flex-col">
+          <div className="flex-1 min-h-0 h-[100vh]">
+            <CodeEditor
+              fileName={docInfo.name}
+              initialContent={markdownContent}
+              readOnly
+            />
+          </div>
+        </div>
         <ShareCountdownBadge
           expiresAt={docInfo.shareExpiresAt}
           serverTime={docInfo.serverTime}

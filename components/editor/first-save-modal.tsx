@@ -17,6 +17,8 @@ interface FirstSaveModalProps {
   onConfirmSave: (e: React.FormEvent) => void;
   onCreateCategory: (name: string) => Promise<void>;
   onClose: () => void;
+  /** When saving a code file, hint that extension can be included in the name */
+  isCodeFile?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export function FirstSaveModal({
   onConfirmSave,
   onCreateCategory,
   onClose,
+  isCodeFile = false,
 }: FirstSaveModalProps) {
   const t = useExtracted();
   const [newCatName, setNewCatName] = useState("");
@@ -85,14 +88,30 @@ export function FirstSaveModal({
               type="text"
               value={inputName}
               onChange={(e) => setInputName(e.target.value)}
-              placeholder={t({
-                id: "DocNamePlaceholderExample",
-                message: "e.g., Annual Business Plan",
-              })}
+              placeholder={
+                isCodeFile
+                  ? t({
+                      id: "CodeEditor.NamePlaceholder",
+                      message: "e.g., notes.txt or app.js",
+                    })
+                  : t({
+                      id: "DocNamePlaceholderExample",
+                      message: "e.g., Annual Business Plan",
+                    })
+              }
               required
               autoFocus
               className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-hidden"
             />
+            {isCodeFile && (
+              <p className="mt-1.5 text-[10px] text-muted-foreground">
+                {t({
+                  id: "CodeEditor.NameExtHint",
+                  message:
+                    "Include an extension (.js, .html, .php…). Unknown extensions fall back to .txt.",
+                })}
+              </p>
+            )}
           </div>
 
           <div>

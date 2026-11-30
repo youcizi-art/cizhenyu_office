@@ -26,6 +26,17 @@ import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth-guard";
 import { Toaster } from "@/components/ui/sonner";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
+import { CodeEditor } from "@/components/editor/code-editor";
+import { CodeCreateExtBar } from "@/components/editor/code-create-ext-bar";
+import { defaultCodeContent } from "@/components/editor/code-default-content";
+import {
+  consumeLocalTextDraft,
+  extensionFromFileName,
+  getStoredCreateExtension,
+  isKnownCodeExtension,
+  normalizeCodeExtension,
+  setStoredCreateExtension,
+} from "@/components/editor/code-file-types";
 import { UnsavedChangesDialog } from "@/components/editor/unsaved-changes-dialog";
 import { FirstSaveModal } from "@/components/editor/first-save-modal";
 import {
@@ -86,10 +97,12 @@ function EditorWorkspace() {
     isEnterpriseAuth && docId && currentLocker && !isLockedByMe
   );
 
-  // Markdown 专有状态
+  // Markdown / Code 文本编辑状态
   const [markdownContent, setMarkdownContent] = useState<string>("");
   const [isMdLoading, setIsMdLoading] = useState<boolean>(false);
   const markdownContentRef = useRef<string>("");
+  const [createCodeExt, setCreateCodeExt] = useState<string>("txt");
+  const [isLocalDraft, setIsLocalDraft] = useState<boolean>(false);
 
   // 首次保存归类弹窗状态
   const [saveModalOpen, setSaveModalOpen] = useState<boolean>(false);
@@ -126,7 +139,7 @@ function EditorWorkspace() {
       return;
     }
 
-    if (docType === "md") {
+    if (docType === "md" || docType === "code") {
       setIsSaving(true);
       try {
         const text = markdownContentRef.current;
@@ -146,7 +159,17 @@ function EditorWorkspace() {
         } else {
           // 新建文档首次保存：弹出归档对话框
           pendingBufferRef.current = buffer;
-          setInputName(docTitle.replace(/\.md$/i, "") || t({ id: "UntitledDocument", message: "Untitled Document" }));
+          if (docType === "code") {
+            setInputName(
+              docTitle ||
+                `${t({ id: "UntitledDocument", message: "Untitled Document" })}.${createCodeExt || "txt"}`
+            );
+          } else {
+            setInputName(
+              docTitle.replace(/\.[^.]+$/i, "") ||
+                t({ id: "UntitledDocument", message: "Untitled Document" })
+            );
+          }
           try {
             const meta = await fetchDocumentsAndCategories();
             setCategories(meta.categories || []);
@@ -199,18 +222,26 @@ function EditorWorkspace() {
 
   // 触发本地文件导出
   const handleTriggerDownload = () => {
-    if (docType === "md") {
+    if (docType === "md" || docType === "code") {
       const text = markdownContentRef.current;
-      const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+      const blob = new Blob([text], {
+        type: docType === "md" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8",
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = docTitle.endsWith(".md") ? docTitle : `${docTitle}.md`;
+      a.download = /\.[a-z0-9]+$/i.test(docTitle)
+        ? docTitle
+        : `${docTitle}.${docType === "md" ? "md" : "txt"}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success(t({ id: "MarkdownDownloaded", message: "Markdown document downloaded to local" }));
+      toast.success(
+        docType === "md"
+          ? t({ id: "MarkdownDownloaded", message: "Markdown document downloaded to local" })
+          : t({ id: "CodeDownloaded", message: "Code file downloaded to local" })
+      );
       return;
     }
 
@@ -261,6 +292,8 @@ function EditorWorkspace() {
       setDocId(paramDocId);
     }
     const newDoc = searchParams.get("new");
+    const isLocal = searchParams.get("local") === "1";
+    const paramExt = searchParams.get("ext");
     const paramLang = searchParams.get("lang");
     const paramTheme = searchParams.get("theme");
 
@@ -466,6 +499,22 @@ function EditorWorkspace() {
     };
 
     const init = async () => {
+      // 0. 本地文本/源码草稿（绕过 OnlyOffice）
+      if (isLocal && !paramDocId) {
+        const draft = consumeLocalTextDraft();
+        if (draft) {
+          setIsLocalDraft(true);
+          setDocType(draft.type);
+          setDocTitle(draft.name);
+          setMarkdownContent(draft.content);
+          markdownContentRef.current = draft.content;
+          if (draft.type === "code") {
+            setCreateCodeExt(extensionFromFileName(draft.name));
+          }
+          return;
+        }
+      }
+
       // 1. 从云端 R2 打开已有在线文档
       if (paramDocId) {
         try {
@@ -489,8 +538,8 @@ function EditorWorkspace() {
             );
           }
 
-          // 如果是 Markdown 文档：直接以 UTF-8 文本载入 Markdown 工作台
-          if (type === "md") {
+          // Markdown / code：UTF-8 文本载入轻量编辑器
+          if (type === "md" || type === "code") {
             setIsMdLoading(true);
             const blob = await getDocumentContentBlob(paramDocId);
             const text = await blob.text();
@@ -521,6 +570,17 @@ function EditorWorkspace() {
           return;
         }
 
+        if (ft === "code") {
+          const ext = normalizeCodeExtension(paramExt || getStoredCreateExtension());
+          setStoredCreateExtension(ext);
+          setCreateCodeExt(ext);
+          const defaultCode = defaultCodeContent(ext);
+          setDocTitle(`${untitledPrefix}.${ext}`);
+          setMarkdownContent(defaultCode);
+          markdownContentRef.current = defaultCode;
+          return;
+        }
+
         setDocTitle(`${untitledPrefix}.${ft}`);
         server.openNew(ft);
       }
@@ -546,9 +606,30 @@ function EditorWorkspace() {
     if (!cleanName) return;
 
     const finalDocType = docType;
-    const fullFileName = cleanName.endsWith("." + finalDocType)
-      ? cleanName
-      : `${cleanName}.${finalDocType}`;
+    let fullFileName: string;
+    if (finalDocType === "code") {
+      if (/\.[a-z0-9]+$/i.test(cleanName)) {
+        const ext = extensionFromFileName(cleanName);
+        fullFileName = isKnownCodeExtension(ext)
+          ? cleanName
+          : `${cleanName.replace(/\.[^/.]+$/, "")}.txt`;
+        if (!isKnownCodeExtension(ext)) {
+          toast.message(
+            t({
+              id: "CodeEditor.UnknownExtFallback",
+              message: "Unknown extension; saved as .txt",
+            })
+          );
+        }
+      } else {
+        const ext = normalizeCodeExtension(createCodeExt);
+        fullFileName = `${cleanName}.${ext}`;
+      }
+    } else {
+      fullFileName = cleanName.endsWith("." + finalDocType)
+        ? cleanName
+        : `${cleanName}.${finalDocType}`;
+    }
 
     try {
       setIsSaving(true);
@@ -614,7 +695,7 @@ function EditorWorkspace() {
           <div className="h-4 w-px bg-border" />
 
           <div className="flex items-center gap-2">
-            {docType === "md" ? (
+            {docType === "md" || docType === "code" ? (
               <FileCode2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
             ) : (
               <FileText className="w-4 h-4 text-primary" />
@@ -694,12 +775,53 @@ function EditorWorkspace() {
       )}
 
       {/* 编辑器主体容器：如果为 md 则渲染现代化沉浸式 Markdown 工作台，否则渲染 OnlyOffice */}
-      {docType === "md" ? (
+      {docType === "md" || docType === "code" ? (
         <div className="w-full h-[calc(100vh-48px)] relative overflow-hidden bg-background">
           {isMdLoading ? (
             <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-muted-foreground">
               <Loader2 className="w-6 h-6 animate-spin text-primary" />
               <span className="text-xs">{t({ id: "LoadingCloudDoc", message: "Loading document from R2..." })}</span>
+            </div>
+          ) : docType === "code" ? (
+            <div className="w-full h-full flex flex-col">
+              {!docId && !isLocalDraft && (
+                <CodeCreateExtBar
+                  currentExt={createCodeExt}
+                  onChangeExt={(ext) => {
+                    const next = normalizeCodeExtension(ext);
+                    setCreateCodeExt(next);
+                    const untitledPrefix = t({
+                      id: "UntitledDocument",
+                      message: "Untitled Document",
+                    });
+                    const base =
+                      docTitle.replace(/\.[^/.]+$/, "") || untitledPrefix;
+                    setDocTitle(`${base}.${next}`);
+                    const starter = defaultCodeContent(next);
+                    setMarkdownContent(starter);
+                    markdownContentRef.current = starter;
+                    isDirty.current = true;
+                    window.history.replaceState(
+                      null,
+                      "",
+                      `/editor?new=code&ext=${encodeURIComponent(next)}`
+                    );
+                  }}
+                />
+              )}
+              <div className="flex-1 min-h-0">
+                <CodeEditor
+                  fileName={docTitle || `untitled.${createCodeExt || "txt"}`}
+                  initialContent={markdownContent}
+                  readOnly={isReadOnlyMode}
+                  onChange={(val) => {
+                    if (isReadOnlyMode) return;
+                    markdownContentRef.current = val;
+                    isDirty.current = true;
+                  }}
+                  onSave={handleTriggerSave}
+                />
+              </div>
             </div>
           ) : (
             <MarkdownEditor
@@ -736,6 +858,7 @@ function EditorWorkspace() {
         categories={categories}
         onConfirmSave={handleConfirmFirstSave}
         onCreateCategory={handleCreateNewCategoryInModal}
+        isCodeFile={docType === "code"}
         onClose={() => {
           setSaveModalOpen(false);
           pendingBufferRef.current = null;

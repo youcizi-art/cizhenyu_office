@@ -64,6 +64,7 @@ export async function onRequestPost(context: PagesContext<"id">): Promise<Respon
     const sharePassword = typeof body.sharePassword === "string" ? body.sharePassword.trim() : undefined;
     const isPreviewable =
       doc.type === "md" ||
+      doc.type === "code" ||
       doc.type === "image" ||
       doc.type === "video" ||
       doc.type === "audio";

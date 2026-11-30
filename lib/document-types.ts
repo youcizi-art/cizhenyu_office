@@ -11,6 +11,7 @@ import {
   LucideIcon,
 } from "lucide-react";
 import { DocumentType } from "./api";
+import { isCodeFileName } from "@/components/editor/code-file-types";
 
 export interface DocumentTypeConfig {
   type: string;
@@ -95,6 +96,15 @@ export const DOCUMENT_TYPES: Record<string, DocumentTypeConfig> = {
     hoverBorderColor: "hover:border-purple-300 dark:hover:border-purple-700",
     lightBgColor: "bg-purple-100 dark:bg-purple-900/40",
   },
+  code: {
+    type: "code",
+    icon: FileCode2,
+    color: "text-cyan-600 dark:text-cyan-400",
+    bgColor: "bg-cyan-50 dark:bg-cyan-950/50",
+    hoverBgColor: "group-hover:bg-cyan-600",
+    hoverBorderColor: "hover:border-cyan-300 dark:hover:border-cyan-700",
+    lightBgColor: "bg-cyan-100 dark:bg-cyan-900/40",
+  },
   markdown: {
     type: "markdown",
     icon: FileCode2,
@@ -166,6 +176,10 @@ export function detectFileType(fileName: string): DocumentType {
   if (["pptx", "ppt"].includes(ext)) return "pptx";
   if (ext === "pdf") return "pdf";
   if (["md", "markdown"].includes(ext)) return "md";
+
+  if (isCodeFileName(fileName)) {
+    return "code";
+  }
 
   return "other";
 }

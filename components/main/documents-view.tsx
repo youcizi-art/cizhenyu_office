@@ -146,6 +146,7 @@ export function DocumentsView() {
     { name: "PowerPoint", icon: Presentation, key: "PowerPoint" },
     { name: "PDF", icon: FileType2, key: "PDF" },
     { name: "Markdown", icon: FileCode2, key: "Markdown" },
+    { name: t({ id: "TypeCode", message: "Code" }), icon: FileCode2, key: "Code" },
     { name: t({ id: "TypeImage", message: "Image" }), icon: ImageIcon, key: "Image" },
     { name: t({ id: "TypeVideo", message: "Video" }), icon: Video, key: "Video" },
     { name: t({ id: "TypeAudio", message: "Audio" }), icon: Music, key: "Audio" },

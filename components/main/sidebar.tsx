@@ -70,7 +70,8 @@ export function Sidebar({ pathname }: SidebarProps) {
       label: t({ id: "Presentation", message: "Presentation" }),
     },
     { type: "pdf", label: t({ id: "PDF", message: "PDF" }) },
-    { type: "md", label: "Markdown" },
+    { type: "md", label: t({ id: "NewMarkdown", message: "Markdown" }) },
+    { type: "code", label: t({ id: "NewCodeFile", message: "Code" }) },
   ];
 
   const sidebarItems = [

@@ -20,6 +20,8 @@ import {
   formatRelativeTime,
   type RecentFileRecord,
 } from "@/utils/recent-files";
+import { detectFileType } from "@/lib/document-types";
+import { stashLocalTextDraft, CODE_EXTENSIONS } from "@/components/editor/code-file-types";
 
 export function OpenView() {
   const t = useExtracted();
@@ -55,6 +57,7 @@ export function OpenView() {
         "ppt",
         "pdf",
         "md",
+        "code",
         "markdown",
       ]);
       const validDocs = (res.documents || []).filter((d) => supportedTypes.has(d.type));
@@ -116,9 +119,25 @@ export function OpenView() {
         console.error("Failed to add to recent files:", error);
       }
     }
+
+    const detected = detectFileType(file.name);
+    if (detected === "code" || detected === "md") {
+      const content = await file.text();
+      stashLocalTextDraft({
+        name: file.name,
+        type: detected,
+        content,
+      });
+      router.push("/editor?local=1");
+      return;
+    }
+
     await server.open(file);
     router.push("/editor");
   };
+
+  const codeAccept = CODE_EXTENSIONS.map((ext) => `.${ext}`).join(",");
+  const pickerAccept = `.docx,.doc,.xlsx,.xls,.pptx,.ppt,.pdf,.md,.markdown,${codeAccept}`;
 
   const getCategoryName = (catId: string | null) => {
     if (!catId) return t({ id: "Uncategorized", message: "Uncategorized" });
@@ -131,14 +150,18 @@ export function OpenView() {
     { type: "xlsx", label: t({ id: "Spreadsheet", message: "Spreadsheet" }) },
     { type: "pptx", label: t({ id: "Presentation", message: "Presentation" }) },
     { type: "pdf", label: t({ id: "PDF", message: "PDF" }) },
-    { type: "md", label: "Markdown" },
+    { type: "md", label: t({ id: "NewMarkdown", message: "Markdown" }) },
+    { type: "code", label: t({ id: "NewCodeFile", message: "Code" }) },
   ];
 
   return (
     <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* File Picker Card for uploading files */}
       <section>
-        <FilePickerCard onFileSelectWithHandle={handleFileSelectWithHandle} />
+        <FilePickerCard
+          onFileSelectWithHandle={handleFileSelectWithHandle}
+          accept={pickerAccept}
+        />
       </section>
 
       {/* Quick Start Section */}

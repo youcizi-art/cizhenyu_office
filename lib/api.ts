@@ -17,6 +17,7 @@ export type DocumentType =
   | "pptx"
   | "pdf"
   | "md"
+  | "code"
   | "image"
   | "video"
   | "audio"

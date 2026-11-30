@@ -134,7 +134,7 @@ export function ShareModal({
         setUsePasscode(false);
         setPasscode(generatePasscode());
       }
-      const canPreview = doc.type === "md" || doc.type === "image" || doc.type === "video" || doc.type === "audio";
+      const canPreview = doc.type === "md" || doc.type === "code" || doc.type === "image" || doc.type === "video" || doc.type === "audio";
       setShareMode(canPreview && doc.shareMode === "preview" ? "preview" : "download");
       setExpiresInHours(0); // 默认为永久
     }
@@ -144,6 +144,7 @@ export function ShareModal({
 
   const canPreview =
     doc.type === "md" ||
+    doc.type === "code" ||
     doc.type === "image" ||
     doc.type === "video" ||
     doc.type === "audio";
