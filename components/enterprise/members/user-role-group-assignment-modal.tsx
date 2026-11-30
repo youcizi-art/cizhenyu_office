@@ -26,7 +26,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DocumentSelectorModal } from "@/components/enterprise/permissions/document-selector-modal";
-import { DocumentMeta } from "@/lib/api";
 
 interface Props {
   isOpen: boolean;
@@ -139,12 +138,19 @@ export function UserRoleGroupAssignmentModal({
     }
   };
 
-  const handleAddDocs = async (docs: DocumentMeta[]) => {
+  const handleAddDocs = async (
+    drafts: { id: string; name: string; permission: "editor" | "viewer" }[],
+  ) => {
     try {
-      for (const d of docs) {
-        await setDocumentPermission(d.id, userId, "editor");
+      for (const d of drafts) {
+        await setDocumentPermission(d.id, userId, d.permission);
       }
-      toast.success(t({ id: "Enterprise.RBAC.DocPermsUpdated", message: "Document permissions assigned" }));
+      toast.success(
+        t({
+          id: "Enterprise.RBAC.DocPermsUpdated",
+          message: "Document permissions assigned",
+        }),
+      );
       loadUserDocPerms();
     } catch {
       toast.error("Failed to assign document permissions");
@@ -398,12 +404,17 @@ export function UserRoleGroupAssignmentModal({
           isOpen={isDocModalOpen}
           onClose={() => setIsDocModalOpen(false)}
           multiSelect={true}
-          initialSelectedIds={docPerms.map((p) => p.docId)}
+          initialDrafts={docPerms.map((p) => ({
+            id: p.docId,
+            name: p.docName,
+            type: "doc",
+            permission: p.permission,
+          }))}
           title={t({
             id: "Enterprise.Members.DocSelectorTitle",
             message: "Select Documents to Assign Individual Permissions",
           })}
-          onSelect={handleAddDocs}
+          onConfirmDrafts={handleAddDocs}
         />
       </div>
     </div>

@@ -20,6 +20,8 @@ interface Props {
   scopeType: PermissionScopeType;
   scopeId: string;
   scopeTitle: string;
+  /** Required when scopeType is document — file extension/type for capability checks. */
+  fileType?: string;
 }
 
 const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "upload", "download", "share"];
@@ -30,6 +32,7 @@ export function ScopePermissionModal({
   scopeType,
   scopeId,
   scopeTitle,
+  fileType,
 }: Props) {
   const t = useExtracted();
   const [loading, setLoading] = useState(true);
@@ -222,7 +225,11 @@ export function ScopePermissionModal({
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {ALL_ACTIONS.map((act) => {
-                  const applicability = isActionApplicableToScope(act, scopeType, scopeId);
+                  const applicability = isActionApplicableToScope(
+                    act,
+                    scopeType,
+                    scopeType === "document" ? fileType || "" : scopeId,
+                  );
                   const isApplicable = applicability.applicable;
                   const isAllowed = isApplicable && allowActions.includes(act);
                   const isDenied = isApplicable && denyActions.includes(act);

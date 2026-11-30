@@ -62,6 +62,7 @@ export function DocumentsView() {
     type: "category" | "tag" | "document";
     id: string;
     title: string;
+    fileType?: string;
   } | null>(null);
 
   const { isAuthenticated: isEnterpriseAuth, user: enterpriseUser } = useEnterprise();
@@ -425,6 +426,7 @@ export function DocumentsView() {
                             type: "document",
                             id: targetDoc.id,
                             title: targetDoc.name,
+                            fileType: targetDoc.type,
                           })
                       : undefined
                   }
@@ -583,6 +585,7 @@ export function DocumentsView() {
           scopeType={scopePermModal.type}
           scopeId={scopePermModal.id}
           scopeTitle={scopePermModal.title}
+          fileType={scopePermModal.fileType}
         />
       )}
     </div>

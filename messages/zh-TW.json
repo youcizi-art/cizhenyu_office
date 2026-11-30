@@ -605,7 +605,7 @@
       "DocPermissionsTip": "此處定義的明確權限將覆寫此特定成員的角色群組預設值。",
       "PickDocsBtn": "指派特定文檔",
       "DocSelectorTitle": "選擇要單獨分配權限的目標文檔",
-      "DocPermsExplicitHint": "個人文件權限優先於群組角色。",
+      "DocPermsExplicitHint": "在選擇彈窗中為每個文件設定的權限會一併儲存。",
       "NoDocOverrides": "尚未指派任何特定文件權限。使用者從角色群組繼承。",
       "PromotedToAdmin": "已成功設為組織管理員",
       "DemotedToMember": "已變更為標準會員",
@@ -624,7 +624,9 @@
       "SaveMember": "保存修改",
       "DepartmentLabel": "所属部门（可选）",
       "NoDepartment": "无（暂不分配部门）",
-      "PasswordOptional": "登录密码（留空则不修改）"
+      "PasswordOptional": "登录密码（留空则不修改）",
+      "TypeCapsHint": "此檔案類型支援的操作：{caps}",
+      "RoleLevelHint": "將儲存為文件 ACL 層級：編輯者擁有該類型全部支援的操作；檢視者僅擁有檢視。"
     },
     "Plan": {
       "LtdBadge": "企業買斷版"
@@ -756,7 +758,32 @@
       "DocRoleChanged": "權限已更新",
       "EditRule": "编辑权限规则",
       "RuleUpdated": "权限规则已成功更新",
-      "CannotDeleteWithMembers": "无法删除角色组：当前有成员正在使用该角色，请先调整成员归属后再删除。"
+      "CannotDeleteWithMembers": "无法删除角色组：当前有成员正在使用该角色，请先调整成员归属后再删除。",
+      "MultiDocPermDesc": "在左側選擇文件。點擊列上的「配置」或「批量配置」，在巢狀彈窗中設定權限。",
+      "SelectPage": "全選本頁",
+      "UnselectPage": "取消本頁全選",
+      "BatchPermTitle": "批量權限設置",
+      "ApplyBatchPerm": "批量配置已勾選文件",
+      "BatchPermHint": "勾選已選文件後，開啟批量配置以套用相同權限。",
+      "NoDocSelectedYet": "請先在左側選擇文件；權限在巢狀彈窗中設定。",
+      "InBatch": "已勾選",
+      "AddToBatch": "加入批量",
+      "EditDocPerm": "配置權限",
+      "DocsSelectedSummary": "已選擇 {count} 個文檔 — 點擊可繼續編輯",
+      "MultiDocsLabel": "{count} 個文檔",
+      "MultiDocRulesCreated": "已創建 {count} 條文檔權限規則",
+      "DocScopePermHint": "文件權限在巢狀配置彈窗中設定：可批量相同，也可按文件分別設定。",
+      "BrowseTab": "瀏覽",
+      "SelectedTab": "已選 ({count})",
+      "ConfigurePermTitle": "配置文件權限",
+      "ConfigureBatchTitle": "批量配置權限",
+      "ConfigureSingleHint": "變更僅套用至此文件。",
+      "ConfigureBatchHint": "變更將套用至所有已勾選的已選文件（{count}）。",
+      "ApplyPermConfig": "套用",
+      "SelectedDocsTitle": "已選文件",
+      "OpenBatchConfig": "批量配置",
+      "PermSummaryActions": "允許 {allow} / 拒絕 {deny}",
+      "PermSummaryRole": "{role}"
     },
     "Inspector": {
       "Title": "權限繼承檢查工具",

@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DocumentSelectorModal } from "@/components/enterprise/permissions/document-selector-modal";
-import { DocumentMeta } from "@/lib/api";
 import {
   MemberDocPermissionsEditor,
   MemberDocOverrideItem,
@@ -150,18 +149,16 @@ export function InviteMemberDialog({
     );
   };
 
-  const handleDocsSelected = (docs: DocumentMeta[]) => {
-    setCustomDocPerms((prev) => {
-      const existingIds = new Set(prev.map((p) => p.docId));
-      const newlyAdded: MemberDocOverrideItem[] = docs
-        .filter((d) => !existingIds.has(d.id))
-        .map((d) => ({
-          docId: d.id,
-          docName: d.name,
-          permission: "editor",
-        }));
-      return [...prev, ...newlyAdded];
-    });
+  const handleDocsSelected = (
+    drafts: { id: string; name: string; permission: "editor" | "viewer" }[],
+  ) => {
+    setCustomDocPerms(
+      drafts.map((d) => ({
+        docId: d.id,
+        docName: d.name,
+        permission: d.permission,
+      })),
+    );
   };
 
   const handleUpdateDocPerm = (docId: string, permission: "editor" | "viewer") => {
@@ -507,12 +504,17 @@ export function InviteMemberDialog({
           isOpen={isDocModalOpen}
           onClose={() => setIsDocModalOpen(false)}
           multiSelect={true}
-          initialSelectedIds={customDocPerms.map((p) => p.docId)}
+          initialDrafts={customDocPerms.map((p) => ({
+            id: p.docId,
+            name: p.docName,
+            type: "doc",
+            permission: p.permission,
+          }))}
           title={t({
             id: "Enterprise.Members.DocSelectorTitle",
             message: "Select Documents to Assign Individual Permissions",
           })}
-          onSelect={handleDocsSelected}
+          onConfirmDrafts={handleDocsSelected}
         />
       </div>
     </div>

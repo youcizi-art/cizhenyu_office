@@ -1,19 +1,10 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-const withNextIntl = createNextIntlPlugin({
-  experimental: {
-    srcPath: "./",
-    extract: {
-      sourceLocale: "en",
-    },
-    messages: {
-      path: "./messages",
-      format: "json",
-      locales: ["en"],
-    },
-  },
-});
+// Catalogs in messages/*.json are maintained manually via use-i18n.
+// Do NOT enable next-intl experimental extract — it overwrites en.json with {}
+// because call sites no longer use next-intl's useExtracted extractor.
+const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   /* config options here */
