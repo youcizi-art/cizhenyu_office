@@ -15,6 +15,7 @@ import {
   Ticket,
   Sparkles,
 } from "lucide-react";
+import { TurnstileWidget, resetTurnstile } from "@/components/enterprise/auth/turnstile-widget";
 
 export function EnterpriseLoginPortal() {
   const t = useExtracted();
@@ -36,10 +37,20 @@ export function EnterpriseLoginPortal() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [invitePassword, setInvitePassword] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
 
   const onLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
+    if (!turnstileToken) {
+      setLoginError(
+        t({
+          id: "Enterprise.Auth.TurnstileRequired",
+          message: "Please complete the human verification challenge",
+        })
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const success = await handleLogin({
@@ -47,12 +58,17 @@ export function EnterpriseLoginPortal() {
         password,
         name: isInitialized ? undefined : name.trim(),
         orgName: isInitialized ? undefined : orgName.trim(),
+        turnstileToken,
       });
       if (!success) {
         setLoginError(t({ id: "Enterprise.Auth.LoginFailed", message: "Invalid email or password" }));
+        setTurnstileToken("");
+        resetTurnstile();
       }
     } catch (err: any) {
       setLoginError(err.message || "Failed to sign in");
+      setTurnstileToken("");
+      resetTurnstile();
     } finally {
       setSubmitting(false);
     }
@@ -249,9 +265,31 @@ export function EnterpriseLoginPortal() {
                 </div>
               </div>
 
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                  {t({
+                    id: "Enterprise.Auth.TurnstileLabel",
+                    message: "Human verification",
+                  })}
+                </label>
+                <TurnstileWidget
+                  onToken={(token) => setTurnstileToken(token)}
+                  onExpire={() => setTurnstileToken("")}
+                  onError={() => {
+                    setTurnstileToken("");
+                    setLoginError(
+                      t({
+                        id: "Enterprise.Auth.TurnstileError",
+                        message: "Verification widget failed to load. Please refresh and try again.",
+                      })
+                    );
+                  }}
+                />
+              </div>
+
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !turnstileToken}
                 className="w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-md transition-all hover:bg-primary/90 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
               >
                 {submitting ? (

@@ -90,6 +90,7 @@ export async function enterpriseLogin(params: {
   password: string;
   name?: string;
   orgName?: string;
+  turnstileToken?: string;
 }): Promise<{ success: boolean; user?: EnterpriseUser; org?: EnterpriseOrg; error?: string }> {
   try {
     const res = await fetch(`${API_BASE}/api/auth/login`, {

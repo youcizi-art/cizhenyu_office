@@ -32,6 +32,7 @@ interface EnterpriseContextType {
     password: string;
     name?: string;
     orgName?: string;
+    turnstileToken?: string;
   }) => Promise<boolean>;
   handleAcceptInvitation: (params: {
     code: string;
@@ -97,6 +98,7 @@ export function EnterpriseProvider({ children }: { children: React.ReactNode }) 
     password: string;
     name?: string;
     orgName?: string;
+    turnstileToken?: string;
   }): Promise<boolean> => {
     try {
       const res = await enterpriseLogin(params);

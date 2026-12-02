@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "../context/enterprise-auth-context";
 import { Building2, Mail, Lock, User, Sparkles, Loader2, X } from "lucide-react";
+import { TurnstileWidget, resetTurnstile } from "@/components/enterprise/auth/turnstile-widget";
+import { toast } from "sonner";
 
 interface EnterpriseLoginDialogProps {
   isOpen: boolean;
@@ -20,12 +22,22 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
   const [name, setName] = useState("");
   const [orgName, setOrgName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) return;
+    if (!turnstileToken) {
+      toast.error(
+        t({
+          id: "Enterprise.Auth.TurnstileRequired",
+          message: "Please complete the human verification challenge",
+        })
+      );
+      return;
+    }
 
     setLoading(true);
     const success = await handleLogin({
@@ -33,11 +45,15 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
       password,
       name: isBootstrapMode ? name : undefined,
       orgName: isBootstrapMode ? orgName : undefined,
+      turnstileToken,
     });
     setLoading(false);
 
     if (success) {
       onClose();
+    } else {
+      setTurnstileToken("");
+      resetTurnstile();
     }
   };
 
@@ -165,10 +181,32 @@ export function EnterpriseLoginDialog({ isOpen, onClose }: EnterpriseLoginDialog
             </div>
           </div>
 
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+              {t({
+                id: "Enterprise.Auth.TurnstileLabel",
+                message: "Human verification",
+              })}
+            </label>
+            <TurnstileWidget
+              onToken={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken("")}
+              onError={() => {
+                setTurnstileToken("");
+                toast.error(
+                  t({
+                    id: "Enterprise.Auth.TurnstileError",
+                    message: "Verification widget failed to load. Please refresh and try again.",
+                  })
+                );
+              }}
+            />
+          </div>
+
           <div className="pt-2">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !turnstileToken}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary/90 active:bg-primary text-white font-medium text-sm shadow-md shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {loading ? (

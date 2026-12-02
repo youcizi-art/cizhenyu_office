@@ -568,7 +568,11 @@
       "ActivateAndJoin": "激活并加入企业",
       "InternalOnly": "企业内部系统，严禁外部未授权人员访问",
       "InvitationAccepted": "已成功激活并加入企业组织",
-      "InvalidCredentials": "邮箱或密码错误，请重新输入"
+      "InvalidCredentials": "邮箱或密码错误，请重新输入",
+      "TurnstileLabel": "人机验证",
+      "TurnstileRequired": "请先完成人机验证",
+      "TurnstileError": "验证组件加载失败，请刷新页面后重试",
+      "TurnstileFailed": "人机验证失败，请重试"
     },
     "Role": {
       "Owner": "所有者",

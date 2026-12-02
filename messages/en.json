@@ -171,7 +171,11 @@
       "InternalOnly": "Strictly for authorized enterprise personnel",
       "LoginSuccess": "Successfully signed in to enterprise account",
       "InvitationAccepted": "Successfully joined organization",
-      "LogoutSuccess": "Signed out of enterprise account"
+      "LogoutSuccess": "Signed out of enterprise account",
+      "TurnstileLabel": "Human verification",
+      "TurnstileRequired": "Please complete the human verification challenge",
+      "TurnstileError": "Verification widget failed to load. Please refresh and try again.",
+      "TurnstileFailed": "Human verification failed. Please try again."
     },
     "Activity": {
       "Edit": "Edited Document",

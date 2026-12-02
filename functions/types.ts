@@ -110,6 +110,8 @@ export interface Env {
   PASSWORD?: string;
   ACCESS_KEY?: string;
   DB?: any; // Cloudflare D1 数据库绑定支持
+  /** Cloudflare Turnstile secret key (Pages env / wrangler secret) */
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 export interface PagesContext<P extends string = string> {

@@ -6,6 +6,7 @@ import {
   createSessionCookie,
 } from "../../lib/auth-crypto";
 import { recordAuditLog } from "../../lib/rbac";
+import { getTurnstileSecret, verifyTurnstileToken } from "../../lib/turnstile";
 import { jsonResponse, errorResponse } from "../../utils";
 import { PagesContext, OrgRole } from "../../types";
 
@@ -35,7 +36,13 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     return errorResponse("Cloudflare D1 Database binding 'DB' is not configured", 500);
   }
 
-  let body: { email?: string; password?: string; orgName?: string; name?: string };
+  let body: {
+    email?: string;
+    password?: string;
+    orgName?: string;
+    name?: string;
+    turnstileToken?: string;
+  };
   try {
     body = await request.json();
   } catch {
@@ -44,9 +51,20 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
   const email = (body.email || "").trim().toLowerCase();
   const password = (body.password || "").trim();
+  const turnstileToken = (body.turnstileToken || "").trim();
 
   if (!email || !password) {
     return errorResponse("Email and password are required", 400);
+  }
+
+  const clientIp = request.headers.get("CF-Connecting-IP") || undefined;
+  const turnstile = await verifyTurnstileToken({
+    token: turnstileToken,
+    secret: getTurnstileSecret(env),
+    ip: clientIp,
+  });
+  if (!turnstile.success) {
+    return errorResponse("Human verification failed. Please try again.", 403);
   }
 
   try {
@@ -137,7 +155,6 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const { token, tokenHash } = await generateSessionToken();
     const sessionId = crypto.randomUUID();
     const expiresAt = now + SESSION_TTL_MS;
-    const clientIp = request.headers.get("CF-Connecting-IP") || undefined;
     const userAgent = request.headers.get("User-Agent") || undefined;
 
     await db.execute(
