@@ -121,6 +121,103 @@ function readMedia(): { [key: string]: Uint8Array<ArrayBuffer> } {
 
 const xmlPath = "/working/params.xml";
 
+/** OnlyOffice code page 46 = UTF-8; delimiter 4 = comma */
+const CSV_TXT_ENCODING_UTF8 = 46;
+const CSV_DELIMITER_COMMA = 4;
+
+function pathExt(path: string): string {
+  const base = path.split("/").pop() || path;
+  const i = base.lastIndexOf(".");
+  return i >= 0 ? base.slice(i + 1).toLowerCase() : "";
+}
+
+function isCsvSource(path: string, formatFrom?: number): boolean {
+  return (
+    pathExt(path) === "csv" || formatFrom === AvsFileType.AVS_FILE_SPREADSHEET_CSV
+  );
+}
+
+function isTxtSource(path: string, formatFrom?: number): boolean {
+  return (
+    pathExt(path) === "txt" || formatFrom === AvsFileType.AVS_FILE_DOCUMENT_TXT
+  );
+}
+
+/** Map source extension → Editor.bin canvas format (required by fromSpreadsheet). */
+function resolveEditorBinFormatTo(fromExt: string): number | undefined {
+  if (
+    ["xlsx", "xls", "csv", "ods", "xlsm", "xltx", "xltm", "xlsb", "ots"].includes(
+      fromExt,
+    )
+  ) {
+    return AvsFileType.AVS_FILE_CANVAS_SPREADSHEET;
+  }
+  if (
+    [
+      "docx",
+      "doc",
+      "odt",
+      "rtf",
+      "txt",
+      "html",
+      "mht",
+      "epub",
+      "docm",
+      "dotx",
+      "dotm",
+      "oform",
+      "docxf",
+    ].includes(fromExt)
+  ) {
+    return AvsFileType.AVS_FILE_CANVAS_WORD;
+  }
+  if (
+    ["pptx", "ppt", "odp", "ppsx", "pptm", "ppsm", "potx", "potm", "otp"].includes(
+      fromExt,
+    )
+  ) {
+    return AvsFileType.AVS_FILE_CANVAS_PRESENTATION;
+  }
+  return undefined;
+}
+
+function resolveFormatFrom(fromExt: string, explicit?: number): number | undefined {
+  if (explicit != null) return explicit;
+  switch (fromExt) {
+    case "csv":
+      return AvsFileType.AVS_FILE_SPREADSHEET_CSV;
+    case "xlsx":
+      return AvsFileType.AVS_FILE_SPREADSHEET_XLSX;
+    case "xls":
+      return AvsFileType.AVS_FILE_SPREADSHEET_XLS;
+    case "docx":
+      return AvsFileType.AVS_FILE_DOCUMENT_DOCX;
+    case "doc":
+      return AvsFileType.AVS_FILE_DOCUMENT_DOC;
+    case "pptx":
+      return AvsFileType.AVS_FILE_PRESENTATION_PPTX;
+    case "ppt":
+      return AvsFileType.AVS_FILE_PRESENTATION_PPT;
+    case "pdf":
+      return AvsFileType.AVS_FILE_CROSSPLATFORM_PDF;
+    default:
+      return undefined;
+  }
+}
+
+function runX2t(label: string): number {
+  let code = -1;
+  try {
+    code = x2t.ccall("main1", "number", ["string"], [xmlPath]);
+  } catch (e) {
+    console.error(`[x2t.worker] ccall failed (${label}):`, e);
+  }
+  if (code !== 0) {
+    console.error(`[x2t.worker] main1 exit code (${label}):`, code);
+  }
+  return code;
+}
+
 function writeInputs({
   fileFrom,
   fileTo,
@@ -129,19 +226,26 @@ function writeInputs({
   data,
   media,
 }: X2tConvertParams) {
-  const params = {
+  const params: Record<string, string | number | boolean | undefined> = {
     m_sFileFrom: fileFrom,
     m_sThemeDir: "/working/themes",
     m_sFileTo: fileTo,
     m_nFormatFrom: formatFrom,
     m_nFormatTo: formatTo,
-    m_bIsPDFA: formatTo === AvsFileType.AVS_FILE_CROSSPLATFORM_PDFA,
-    m_bIsNoBase64: false,
+    m_bIsPDFA: formatTo === AvsFileType.AVS_FILE_CROSSPLATFORM_PDFA ? true : undefined,
+    // Editor.bin must be raw binary; Document Server always sets this true
+    m_bIsNoBase64: true,
     m_sFontDir: "/working/fonts/",
   };
 
+  // CSV/TXT require encoding + delimiter or x2t returns empty / unreadable output
+  if (isCsvSource(fileFrom, formatFrom) || isTxtSource(fileFrom, formatFrom)) {
+    params.m_nCsvTxtEncoding = CSV_TXT_ENCODING_UTF8;
+    params.m_nCsvDelimiter = CSV_DELIMITER_COMMA;
+  }
+
   const content = Object.entries(params)
-    .filter(([k, v]) => v)
+    .filter(([, v]) => v !== undefined && v !== null && v !== "")
     .reduce((a, [k, v]) => a + `<${k}>${v}</${k}>\n`, "");
 
   const xml = `<?xml version="1.0" encoding="utf-8"?>
@@ -185,36 +289,83 @@ async function convert({
   const fromPath = "/working/" + fileFrom;
   const toPath = "/working/" + fileTo;
   const files = [fromPath, toPath, xmlPath];
+  const fromExt = pathExt(fileFrom);
+  const toExt = pathExt(fileTo);
+  const toIsEditorBin =
+    toExt === "bin" || fileTo.replace(/\\/g, "/").endsWith("Editor.bin");
 
+  const resolvedFrom = resolveFormatFrom(fromExt, formatFrom);
+  let resolvedTo = formatTo;
+  if (resolvedTo == null && toIsEditorBin) {
+    // fromSpreadsheet refuses UNKNOWN formatTo — must set canvas bin type
+    resolvedTo = resolveEditorBinFormatTo(fromExt);
+  }
+
+  // Legacy binary Office / CSV: convert via modern OOXML first when needed.
+  // CSV can go direct to canvas bin, but via-xlsx is a safer fallback path.
+  const needsDocVia =
+    fromExt === "doc" || resolvedFrom === AvsFileType.AVS_FILE_DOCUMENT_DOC;
+  const needsXlsVia =
+    fromExt === "xls" || resolvedFrom === AvsFileType.AVS_FILE_SPREADSHEET_XLS;
+  const needsCsvVia =
+    fromExt === "csv" || resolvedFrom === AvsFileType.AVS_FILE_SPREADSHEET_CSV;
+
+  // Always stage the source bytes first
   writeInputs({
     fileFrom: fromPath,
     fileTo: toPath,
-    formatFrom,
-    formatTo,
+    formatFrom: resolvedFrom,
+    formatTo: resolvedTo,
     data,
     media,
   });
 
-  if (
-    fileFrom.endsWith(".doc") ||
-    formatFrom == AvsFileType.AVS_FILE_DOCUMENT_DOC
-  ) {
-    const viaPath = fromPath + ".docx";
+  let convertFromPath = fromPath;
+  let convertFromFormat = resolvedFrom;
+
+  if (needsDocVia || needsXlsVia || needsCsvVia) {
+    const viaPath = needsDocVia ? "/working/via.docx" : "/working/via.xlsx";
+    const viaFormatTo = needsDocVia
+      ? AvsFileType.AVS_FILE_DOCUMENT_DOCX
+      : AvsFileType.AVS_FILE_SPREADSHEET_XLSX;
+
     writeInputs({
       fileFrom: fromPath,
       fileTo: viaPath,
+      formatFrom: resolvedFrom,
+      formatTo: viaFormatTo,
       data: null as never,
     });
-    x2t.ccall("main1", ["number"], ["string"], [xmlPath]);
+    runX2t(`${fromExt}->${pathExt(viaPath)}`);
 
-    // 将中间生成的 .docx 继续转换为目标文件 (如 Editor.bin)
-    writeInputs({
-      fileFrom: viaPath,
-      fileTo: toPath,
-      data: null as never,
-    });
-    files.push(viaPath);
+    if (x2t.FS.analyzePath(viaPath).exists) {
+      convertFromPath = viaPath;
+      convertFromFormat = viaFormatTo;
+      files.push(viaPath);
+    } else {
+      console.error(
+        "[x2t.worker] Intermediate path missing, falling back to direct convert:",
+        viaPath,
+      );
+    }
   }
+
+  const finalFormatTo =
+    toIsEditorBin
+      ? resolveEditorBinFormatTo(
+          convertFromPath === fromPath
+            ? fromExt
+            : pathExt(convertFromPath),
+        ) ?? resolvedTo
+      : resolvedTo;
+
+  writeInputs({
+    fileFrom: convertFromPath,
+    fileTo: toPath,
+    formatFrom: convertFromFormat,
+    formatTo: finalFormatTo,
+    data: null as never,
+  });
 
   try {
     const pathInfo = x2t.FS.analyzePath(toPath);
@@ -223,11 +374,7 @@ async function convert({
     }
   } catch (err) {}
 
-  try {
-    x2t.ccall("main1", ["number"], ["string"], [xmlPath]);
-  } catch (e) {
-    console.error("ccall", e);
-  }
+  runX2t(`${pathExt(convertFromPath)}->${toExt || fileTo}`);
 
   // Read output file
   let output: Uint8Array<ArrayBuffer> | null = null;

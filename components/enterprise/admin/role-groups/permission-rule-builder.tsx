@@ -36,7 +36,8 @@ interface Props {
 
 const FILE_TYPE_OPTIONS = [
   { value: "docx", label: "Word Document (*.docx, *.doc)" },
-  { value: "xlsx", label: "Excel Spreadsheet (*.xlsx, *.xls)" },
+  { value: "xlsx", label: "Excel Spreadsheet (*.xlsx, *.xls, *.csv)" },
+  { value: "csv", label: "CSV Spreadsheet (*.csv)" },
   { value: "pptx", label: "PowerPoint (*.pptx, *.ppt)" },
   { value: "pdf", label: "PDF Document (*.pdf)" },
   { value: "md", label: "Markdown Document (*.md)" },

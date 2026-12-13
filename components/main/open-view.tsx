@@ -53,6 +53,7 @@ export function OpenView() {
         "doc",
         "xlsx",
         "xls",
+        "csv",
         "pptx",
         "ppt",
         "pdf",
@@ -137,7 +138,7 @@ export function OpenView() {
   };
 
   const codeAccept = CODE_EXTENSIONS.map((ext) => `.${ext}`).join(",");
-  const pickerAccept = `.docx,.doc,.xlsx,.xls,.pptx,.ppt,.pdf,.md,.markdown,${codeAccept}`;
+  const pickerAccept = `.docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf,.md,.markdown,${codeAccept}`;
 
   const getCategoryName = (catId: string | null) => {
     if (!catId) return t({ id: "Uncategorized", message: "Uncategorized" });

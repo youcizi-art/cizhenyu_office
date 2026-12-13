@@ -62,6 +62,7 @@ export type DocumentType =
   | "doc"
   | "xlsx"
   | "xls"
+  | "csv"
   | "pptx"
   | "ppt"
   | "pdf"
