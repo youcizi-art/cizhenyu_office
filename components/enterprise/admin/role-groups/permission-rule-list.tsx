@@ -3,7 +3,11 @@
 import React from "react";
 import { useExtracted } from "@/hooks/use-i18n";
 import { PermissionRule } from "@/lib/enterprise-permissions-api";
-import { PermissionScopeType } from "@/functions/lib/permission-types";
+import {
+  PermissionScopeType,
+  SCOPE_WILDCARD,
+  UNCLASSIFIED_SCOPE_ID,
+} from "@/functions/lib/permission-types";
 import { Edit2, Trash2, Shield, Layers, Tag, FileText, Check, X } from "lucide-react";
 
 interface Props {
@@ -23,6 +27,38 @@ function ScopeIcon({ type }: { type: PermissionScopeType }) {
     case "file_type":
       return <Shield className="h-3.5 w-3.5 text-brand-accent" />;
   }
+}
+
+function formatScopeIdLabel(
+  t: ReturnType<typeof useExtracted>,
+  scopeType: PermissionScopeType,
+  scopeId: string,
+): string {
+  if (scopeId === SCOPE_WILDCARD) {
+    if (scopeType === "category") {
+      return t({
+        id: "Enterprise.RBAC.AllCategories",
+        message: "All categories (current & future)",
+      });
+    }
+    if (scopeType === "tag") {
+      return t({
+        id: "Enterprise.RBAC.AllTags",
+        message: "All tags (current & future)",
+      });
+    }
+    if (scopeType === "file_type") {
+      return t({
+        id: "Enterprise.RBAC.AllFileTypes",
+        message: "All file types (current & future)",
+      });
+    }
+  }
+  if (scopeId === UNCLASSIFIED_SCOPE_ID) {
+    return t({ id: "Uncategorized", message: "Uncategorized" });
+  }
+  if (scopeType === "tag") return `#${scopeId}`;
+  return scopeId;
 }
 
 export function PermissionRuleList({ rules, onEdit, onDelete }: Props) {
@@ -57,8 +93,14 @@ export function PermissionRuleList({ rules, onEdit, onDelete }: Props) {
                 <span className="text-xs font-semibold text-foreground uppercase tracking-wider text-[10px] px-1.5 py-0.5 rounded bg-muted">
                   {r.scopeType}
                 </span>
-                <span className="text-xs font-mono font-medium text-foreground">
-                  {r.scopeId}
+                <span
+                  className={
+                    r.scopeId === SCOPE_WILDCARD
+                      ? "text-xs font-medium text-foreground"
+                      : "text-xs font-mono font-medium text-foreground"
+                  }
+                >
+                  {formatScopeIdLabel(t, r.scopeType, r.scopeId)}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-1">

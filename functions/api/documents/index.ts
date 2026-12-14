@@ -174,13 +174,39 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const file = formData.get("file") as File | Blob | null;
     const name = ((formData.get("name") as string) || "").trim();
     const type = ((formData.get("type") as string) || "docx").toLowerCase() as DocumentType;
-    const categoryId = (formData.get("categoryId") as string) || null;
+    const categoryIdRaw = (formData.get("categoryId") as string) || null;
+    const categoryId =
+      !categoryIdRaw || categoryIdRaw === "" || categoryIdRaw === "__unclassified__"
+        ? null
+        : categoryIdRaw;
 
     if (!file) {
       return errorResponse("No file uploaded", 400);
     }
     if (!name) {
       return errorResponse("Document name cannot be empty", 400);
+    }
+
+    // Enterprise RBAC: creating/saving to R2 requires category "upload"
+    if (env.DB) {
+      const { getEnterpriseSession } = await import("../../lib/rbac");
+      const { getDb } = await import("../../lib/db");
+      const { canUserUploadToCategory } = await import("../../lib/permission-engine");
+      const session = await getEnterpriseSession(request, env);
+      if (session) {
+        const allowed = await canUserUploadToCategory(
+          getDb(env),
+          session.user,
+          categoryId,
+          type,
+        );
+        if (!allowed) {
+          return errorResponse(
+            "Forbidden: You do not have permission to save documents to this category",
+            403,
+          );
+        }
+      }
     }
 
     const docId = generateId();

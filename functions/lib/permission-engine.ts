@@ -7,6 +7,8 @@ import {
   ResolvedPermissionDetail,
   getResourceType,
   RESOURCE_TYPE_CAPABILITIES,
+  SCOPE_WILDCARD,
+  UNCLASSIFIED_SCOPE_ID,
 } from "./permission-types";
 
 interface RuleRow {
@@ -37,10 +39,34 @@ const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "upload", "download", "sh
  * 
  * 冲突策略：
  * 1. 同一维度内，多角色组冲突策略：Deny 优先 (任意角色组 Deny 则拒绝)
- * 2. 高优先级维度的决策完全遮蔽低优先级维度（如 document 明确配置了，则不再受 category 限制）
- * 3. 角色判定：Owner / Admin 拥有所有客观支持的操作
- * 4. 客观文件类型能力硬约束（例如压缩包或图片不能 edit）
+ * 2. 同维内精确 scope_id 优先于通配符 SCOPE_WILDCARD ("*")；无精确命中时回退通配基线
+ * 3. 高优先级维度的决策完全遮蔽低优先级维度（如 document 明确配置了，则不再受 category 限制）
+ * 4. 角色判定：Owner / Admin 拥有所有客观支持的操作
+ * 5. 客观文件类型能力硬约束（例如压缩包或图片不能 edit）
+ *
+ * 通配说明：category/tag/file_type 的 "*" 覆盖当前及后续目标；
+ * 未分类文档视为 UNCLASSIFIED_SCOPE_ID，并可命中 category "*"；
+ * 无标签文档可命中 tag "*"。
  */
+/**
+ * Probe whether a user may upload/create a document into a category
+ * (null categoryId = Unclassified). Uses the same four-dimension resolver.
+ */
+export async function canUserUploadToCategory(
+  db: DatabaseClient,
+  user: EnterpriseUser,
+  categoryId: string | null,
+  fileType: string = "docx",
+): Promise<boolean> {
+  const resolved = await resolveUserEffectivePermissions(db, user, {
+    id: "__upload_probe__",
+    type: fileType,
+    categoryId,
+    tags: [],
+  });
+  return resolved.actions.includes("upload");
+}
+
 export async function resolveUserEffectivePermissions(
   db: DatabaseClient,
   user: EnterpriseUser,
@@ -216,27 +242,57 @@ function resolveActionAcrossScopes(
     return evaluateGroupRules(act, docRules, "document", doc.id);
   }
 
-  // 优先级 2: category
-  if (doc.categoryId) {
-    const catRules = rules.filter((r) => r.scope_type === "category" && r.scope_id === doc.categoryId);
-    if (catRules.length > 0) {
-      return evaluateGroupRules(act, catRules, "category", doc.categoryId);
+  // 优先级 2: category（精确 ID / 未分类 优先，否则回退 "*"）
+  {
+    const categoryKey = doc.categoryId || UNCLASSIFIED_SCOPE_ID;
+    const exactCatRules = rules.filter(
+      (r) => r.scope_type === "category" && r.scope_id === categoryKey,
+    );
+    if (exactCatRules.length > 0) {
+      return evaluateGroupRules(act, exactCatRules, "category", categoryKey);
+    }
+    const wildcardCatRules = rules.filter(
+      (r) => r.scope_type === "category" && r.scope_id === SCOPE_WILDCARD,
+    );
+    if (wildcardCatRules.length > 0) {
+      return evaluateGroupRules(act, wildcardCatRules, "category", SCOPE_WILDCARD);
     }
   }
 
-  // 优先级 3: tag (只要匹配到文档拥有的任何 tag)
-  if (doc.tags && doc.tags.length > 0) {
-    const tagSet = new Set(doc.tags);
-    const tagRules = rules.filter((r) => r.scope_type === "tag" && tagSet.has(r.scope_id));
-    if (tagRules.length > 0) {
-      return evaluateGroupRules(act, tagRules, "tag", tagRules[0].scope_id);
+  // 优先级 3: tag（精确标签优先；无标签或未命中时回退 "*"）
+  {
+    const tags = doc.tags || [];
+    if (tags.length > 0) {
+      const tagSet = new Set(tags);
+      const exactTagRules = rules.filter(
+        (r) => r.scope_type === "tag" && tagSet.has(r.scope_id),
+      );
+      if (exactTagRules.length > 0) {
+        return evaluateGroupRules(act, exactTagRules, "tag", exactTagRules[0].scope_id);
+      }
+    }
+    const wildcardTagRules = rules.filter(
+      (r) => r.scope_type === "tag" && r.scope_id === SCOPE_WILDCARD,
+    );
+    if (wildcardTagRules.length > 0) {
+      return evaluateGroupRules(act, wildcardTagRules, "tag", SCOPE_WILDCARD);
     }
   }
 
-  // 优先级 4: file_type
-  const typeRules = rules.filter((r) => r.scope_type === "file_type" && r.scope_id === doc.type);
-  if (typeRules.length > 0) {
-    return evaluateGroupRules(act, typeRules, "file_type", doc.type);
+  // 优先级 4: file_type（精确类型优先，否则回退 "*"）
+  {
+    const exactTypeRules = rules.filter(
+      (r) => r.scope_type === "file_type" && r.scope_id === doc.type,
+    );
+    if (exactTypeRules.length > 0) {
+      return evaluateGroupRules(act, exactTypeRules, "file_type", doc.type);
+    }
+    const wildcardTypeRules = rules.filter(
+      (r) => r.scope_type === "file_type" && r.scope_id === SCOPE_WILDCARD,
+    );
+    if (wildcardTypeRules.length > 0) {
+      return evaluateGroupRules(act, wildcardTypeRules, "file_type", SCOPE_WILDCARD);
+    }
   }
 
   // 无命中规则，默认放行基础只读 (view, comment) 或拒绝

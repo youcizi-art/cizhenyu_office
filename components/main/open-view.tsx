@@ -20,8 +20,9 @@ import {
   formatRelativeTime,
   type RecentFileRecord,
 } from "@/utils/recent-files";
-import { detectFileType } from "@/lib/document-types";
-import { stashLocalTextDraft, CODE_EXTENSIONS } from "@/components/editor/code-file-types";
+import { CODE_EXTENSIONS } from "@/components/editor/code-file-types";
+import { openLocalFile } from "@/lib/open-local-file";
+import { toast } from "sonner";
 
 export function OpenView() {
   const t = useExtracted();
@@ -121,20 +122,18 @@ export function OpenView() {
       }
     }
 
-    const detected = detectFileType(file.name);
-    if (detected === "code" || detected === "md") {
-      const content = await file.text();
-      stashLocalTextDraft({
-        name: file.name,
-        type: detected,
-        content,
-      });
-      router.push("/editor?local=1");
+    const result = await openLocalFile(file, server);
+    if (!result.ok) {
+      toast.error(
+        t({
+          id: "UnsupportedLocalFileType",
+          message:
+            "This file type is not supported. Please open Office, PDF, Markdown, or a known source file.",
+        }),
+      );
       return;
     }
-
-    await server.open(file);
-    router.push("/editor");
+    router.push(result.route);
   };
 
   const codeAccept = CODE_EXTENSIONS.map((ext) => `.${ext}`).join(",");

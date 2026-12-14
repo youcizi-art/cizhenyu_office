@@ -11,6 +11,8 @@ import {
 import {
   DocumentAction,
   PermissionScopeType,
+  SCOPE_WILDCARD,
+  UNCLASSIFIED_SCOPE_ID,
 } from "@/functions/lib/permission-types";
 import {
   Select,
@@ -19,13 +21,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Edit2, Loader2 } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { CategoryHierarchySelector } from "@/components/enterprise/permissions/category-hierarchy-selector";
 import { DocumentScopeRuleDraft } from "@/components/enterprise/permissions/document-scope-rule-picker-modal";
 import { PermissionActionMatrix } from "@/components/enterprise/permissions/permission-action-matrix";
 import { PermissionRuleList } from "@/components/enterprise/admin/role-groups/permission-rule-list";
 import { DocumentRuleTargetField } from "@/components/enterprise/admin/role-groups/document-rule-target-field";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface Props {
   roleGroupId: string;
@@ -48,6 +58,45 @@ const FILE_TYPE_OPTIONS = [
   { value: "other", label: "Generic / Other Archives" },
 ];
 
+const DIM_TYPES: PermissionScopeType[] = ["category", "tag", "file_type", "document"];
+
+interface DimensionDraft {
+  scopeId: string;
+  allowActions: DocumentAction[];
+  denyActions: DocumentAction[];
+  docDrafts: DocumentScopeRuleDraft[];
+  dirty: boolean;
+}
+
+function defaultDraft(type: PermissionScopeType): DimensionDraft {
+  const baseAllow: DocumentAction[] = ["view", "download"];
+  if (type === "category" || type === "tag" || type === "file_type") {
+    return {
+      scopeId: SCOPE_WILDCARD,
+      allowActions: [...baseAllow],
+      denyActions: [],
+      docDrafts: [],
+      dirty: false,
+    };
+  }
+  return {
+    scopeId: "",
+    allowActions: [...baseAllow],
+    denyActions: [],
+    docDrafts: [],
+    dirty: false,
+  };
+}
+
+function createEmptyDrafts(): Record<PermissionScopeType, DimensionDraft> {
+  return {
+    category: defaultDraft("category"),
+    tag: defaultDraft("tag"),
+    file_type: defaultDraft("file_type"),
+    document: defaultDraft("document"),
+  };
+}
+
 export function PermissionRuleBuilder({
   roleGroupId,
   roleGroupName,
@@ -57,17 +106,32 @@ export function PermissionRuleBuilder({
   const t = useExtracted();
   const [isAdding, setIsAdding] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  const [scopeType, setScopeType] = useState<PermissionScopeType>("category");
-  const [scopeId, setScopeId] = useState("");
-  const [scopeDisplayName, setScopeDisplayName] = useState("");
-  const [allowActions, setAllowActions] = useState<DocumentAction[]>(["view", "download"]);
-  const [denyActions, setDenyActions] = useState<DocumentAction[]>([]);
-
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
 
+  const [scopeType, setScopeType] = useState<PermissionScopeType>("category");
+  const [drafts, setDrafts] = useState(createEmptyDrafts);
   const [tags, setTags] = useState<string[]>([]);
-  const [docDrafts, setDocDrafts] = useState<DocumentScopeRuleDraft[]>([]);
+
+  const [pendingSwitch, setPendingSwitch] = useState<PermissionScopeType | null>(null);
+
+  const allCategoriesLabel = t({
+    id: "Enterprise.RBAC.AllCategories",
+    message: "All categories (current & future)",
+  });
+  const allTagsLabel = t({
+    id: "Enterprise.RBAC.AllTags",
+    message: "All tags (current & future)",
+  });
+  const allFileTypesLabel = t({
+    id: "Enterprise.RBAC.AllFileTypes",
+    message: "All file types (current & future)",
+  });
+  const unclassifiedLabel = t({
+    id: "Uncategorized",
+    message: "Uncategorized",
+  });
+
+  const active = drafts[scopeType];
 
   useEffect(() => {
     if (isAdding || editingRuleId) {
@@ -80,227 +144,266 @@ export function PermissionRuleBuilder({
     }
   }, [isAdding, editingRuleId]);
 
-  const handleScopeTypeChange = (newType: PermissionScopeType) => {
-    setScopeType(newType);
-    setScopeId("");
-    setScopeDisplayName("");
-    setDocDrafts([]);
-    if (newType === "file_type" && FILE_TYPE_OPTIONS.length > 0) {
-      setScopeId(FILE_TYPE_OPTIONS[0].value);
-    }
+  const patchActive = (partial: Partial<DimensionDraft>, markDirty = true) => {
+    setDrafts((prev) => ({
+      ...prev,
+      [scopeType]: {
+        ...prev[scopeType],
+        ...partial,
+        dirty: markDirty ? true : (partial.dirty ?? prev[scopeType].dirty),
+      },
+    }));
   };
 
-  const toggleAllow = (action: DocumentAction) => {
-    if (allowActions.includes(action)) {
-      setAllowActions(allowActions.filter((a) => a !== action));
-    } else {
-      setAllowActions([...allowActions, action]);
-      setDenyActions(denyActions.filter((a) => a !== action));
+  const resolveScopeId = (type: PermissionScopeType, raw: string): string => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      if (type === "category" || type === "tag" || type === "file_type") {
+        return SCOPE_WILDCARD;
+      }
     }
+    return trimmed;
   };
 
-  const toggleDeny = (action: DocumentAction) => {
-    if (denyActions.includes(action)) {
-      setDenyActions(denyActions.filter((a) => a !== action));
-    } else {
-      setDenyActions([...denyActions, action]);
-      setAllowActions(allowActions.filter((a) => a !== action));
-    }
+  const handleStartAdd = () => {
+    setIsAdding(true);
+    setEditingRuleId(null);
+    setScopeType("category");
+    setDrafts(createEmptyDrafts());
+  };
+
+  const handleCancelForm = () => {
+    setIsAdding(false);
+    setEditingRuleId(null);
+    setPendingSwitch(null);
+    setDrafts(createEmptyDrafts());
+    setScopeType("category");
   };
 
   const handleStartEdit = (rule: PermissionRule) => {
     setEditingRuleId(rule.id);
     setIsAdding(false);
     setScopeType(rule.scopeType);
-    setScopeId(rule.scopeId);
-    setScopeDisplayName(rule.scopeId);
-    setAllowActions([...rule.allowActions]);
-    setDenyActions([...rule.denyActions]);
-    if (rule.scopeType === "document") {
-      setDocDrafts([
-        {
-          id: rule.scopeId,
-          name: rule.scopeId,
-          type: "doc",
-          allowActions: [...rule.allowActions],
-          denyActions: [...rule.denyActions],
-        },
-      ]);
-    } else {
-      setDocDrafts([]);
-    }
+    const next = createEmptyDrafts();
+    next[rule.scopeType] = {
+      scopeId: rule.scopeId,
+      allowActions: [...rule.allowActions],
+      denyActions: [...rule.denyActions],
+      docDrafts:
+        rule.scopeType === "document"
+          ? [
+              {
+                id: rule.scopeId,
+                name: rule.scopeId,
+                type: "doc",
+                allowActions: [...rule.allowActions],
+                denyActions: [...rule.denyActions],
+              },
+            ]
+          : [],
+      dirty: false,
+    };
+    setDrafts(next);
   };
 
-  const handleCancelForm = () => {
-    setIsAdding(false);
-    setEditingRuleId(null);
-    setScopeId("");
-    setScopeDisplayName("");
-    setDocDrafts([]);
-    setAllowActions(["view", "download"]);
-    setDenyActions([]);
+  const commitSwitch = (newType: PermissionScopeType) => {
+    setScopeType(newType);
+    setPendingSwitch(null);
   };
 
-  const applyDocDraftsSelection = (drafts: DocumentScopeRuleDraft[]) => {
-    setDocDrafts(drafts);
-    if (drafts.length === 1) {
-      setScopeId(drafts[0].id);
-      setScopeDisplayName(drafts[0].name);
-    } else if (drafts.length > 1) {
-      setScopeId(drafts.map((d) => d.id).join(","));
-      setScopeDisplayName(
-        t(
-          { id: "Enterprise.RBAC.MultiDocsLabel", message: "{count} documents" },
-          { count: drafts.length },
-        ),
-      );
-    } else {
-      setScopeId("");
-      setScopeDisplayName("");
-    }
-  };
-
-  const handleSaveRule = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (scopeType === "document" && !editingRuleId) {
-      if (docDrafts.length === 0) {
-        toast.error(
-          t({
-            id: "Enterprise.RBAC.ScopeIdRequired",
-            message: "Target Scope value must be selected",
-          }),
-        );
-        return;
-      }
-      setSubmitting(true);
-      try {
-        let created = 0;
-        for (const draft of docDrafts) {
-          await createPermissionRule({
-            roleGroupId,
-            scopeType: "document",
-            scopeId: draft.id,
-            allowActions: draft.allowActions,
-            denyActions: draft.denyActions,
-          });
-          created += 1;
-        }
-        toast.success(
-          t(
-            {
-              id: "Enterprise.RBAC.MultiDocRulesCreated",
-              message: "Created {count} document permission rule(s)",
-            },
-            { count: created },
-          ),
-        );
-        handleCancelForm();
-        onRulesChanged();
-      } catch (err: any) {
-        toast.error(err.message || "Failed to save rule");
-      } finally {
-        setSubmitting(false);
-      }
+  const requestScopeTypeChange = (newType: PermissionScopeType) => {
+    if (newType === scopeType) return;
+    if (isAdding && active.dirty) {
+      setPendingSwitch(newType);
       return;
     }
+    commitSwitch(newType);
+  };
 
-    if (scopeType === "document" && editingRuleId) {
-      if (docDrafts.length === 0) {
-        toast.error(
+  const toggleAllow = (action: DocumentAction) => {
+    const allowActions = active.allowActions.includes(action)
+      ? active.allowActions.filter((a) => a !== action)
+      : [...active.allowActions, action];
+    const denyActions = active.denyActions.filter((a) => a !== action);
+    patchActive({ allowActions, denyActions });
+  };
+
+  const toggleDeny = (action: DocumentAction) => {
+    const denyActions = active.denyActions.includes(action)
+      ? active.denyActions.filter((a) => a !== action)
+      : [...active.denyActions, action];
+    const allowActions = active.allowActions.filter((a) => a !== action);
+    patchActive({ allowActions, denyActions });
+  };
+
+  const applyDocDraftsSelection = (nextDrafts: DocumentScopeRuleDraft[]) => {
+    patchActive({
+      docDrafts: nextDrafts,
+      scopeId:
+        nextDrafts.length === 1
+          ? nextDrafts[0].id
+          : nextDrafts.map((d) => d.id).join(","),
+    });
+  };
+
+  const persistDimension = async (
+    type: PermissionScopeType,
+    draft: DimensionDraft,
+  ): Promise<number> => {
+    if (type === "document") {
+      if (draft.docDrafts.length === 0) {
+        throw new Error(
           t({
             id: "Enterprise.RBAC.ScopeIdRequired",
             message: "Target Scope value must be selected",
           }),
         );
-        return;
       }
-      setSubmitting(true);
-      try {
-        const primary = docDrafts[0];
-        await updatePermissionRule({
-          id: editingRuleId,
+      let created = 0;
+      for (const doc of draft.docDrafts) {
+        await createPermissionRule({
+          roleGroupId,
           scopeType: "document",
-          scopeId: primary.id,
-          allowActions: primary.allowActions,
-          denyActions: primary.denyActions,
+          scopeId: doc.id,
+          allowActions: doc.allowActions,
+          denyActions: doc.denyActions,
         });
-        let created = 0;
-        for (const draft of docDrafts.slice(1)) {
-          await createPermissionRule({
-            roleGroupId,
-            scopeType: "document",
-            scopeId: draft.id,
-            allowActions: draft.allowActions,
-            denyActions: draft.denyActions,
-          });
-          created += 1;
-        }
-        toast.success(
-          created > 0
-            ? t(
-                {
-                  id: "Enterprise.RBAC.MultiDocRulesCreated",
-                  message: "Created {count} document permission rule(s)",
-                },
-                { count: created + 1 },
-              )
-            : t({
-                id: "Enterprise.RBAC.RuleUpdated",
-                message: "Permission rule updated successfully",
-              }),
-        );
-        handleCancelForm();
-        onRulesChanged();
-      } catch (err: any) {
-        toast.error(err.message || "Failed to save rule");
-      } finally {
-        setSubmitting(false);
+        created += 1;
       }
-      return;
+      return created;
     }
 
-    if (!scopeId.trim()) {
-      toast.error(
-        t({
-          id: "Enterprise.RBAC.ScopeIdRequired",
-          message: "Target Scope value must be selected",
-        }),
-      );
-      return;
-    }
+    const scopeId = resolveScopeId(type, draft.scopeId);
+    await createPermissionRule({
+      roleGroupId,
+      scopeType: type,
+      scopeId,
+      allowActions: draft.allowActions,
+      denyActions: draft.denyActions,
+    });
+    return 1;
+  };
+
+  const handleSaveCurrent = async () => {
     setSubmitting(true);
     try {
       if (editingRuleId) {
-        await updatePermissionRule({
-          id: editingRuleId,
-          scopeType,
-          scopeId: scopeId.trim(),
-          allowActions,
-          denyActions,
-        });
+        if (scopeType === "document") {
+          if (active.docDrafts.length === 0) {
+            toast.error(
+              t({
+                id: "Enterprise.RBAC.ScopeIdRequired",
+                message: "Target Scope value must be selected",
+              }),
+            );
+            return;
+          }
+          const primary = active.docDrafts[0];
+          await updatePermissionRule({
+            id: editingRuleId,
+            scopeType: "document",
+            scopeId: primary.id,
+            allowActions: primary.allowActions,
+            denyActions: primary.denyActions,
+          });
+          for (const draft of active.docDrafts.slice(1)) {
+            await createPermissionRule({
+              roleGroupId,
+              scopeType: "document",
+              scopeId: draft.id,
+              allowActions: draft.allowActions,
+              denyActions: draft.denyActions,
+            });
+          }
+        } else {
+          await updatePermissionRule({
+            id: editingRuleId,
+            scopeType,
+            scopeId: resolveScopeId(scopeType, active.scopeId),
+            allowActions: active.allowActions,
+            denyActions: active.denyActions,
+          });
+        }
         toast.success(
           t({
             id: "Enterprise.RBAC.RuleUpdated",
             message: "Permission rule updated successfully",
           }),
         );
-      } else {
-        await createPermissionRule({
-          roleGroupId,
-          scopeType,
-          scopeId: scopeId.trim(),
-          allowActions,
-          denyActions,
-        });
-        toast.success(
-          t({ id: "Enterprise.RBAC.RuleCreated", message: "Permission rule added" }),
-        );
+        handleCancelForm();
+        onRulesChanged();
+        return;
       }
-      handleCancelForm();
+
+      const count = await persistDimension(scopeType, active);
+      toast.success(
+        t(
+          {
+            id: "Enterprise.RBAC.RulesSavedCount",
+            message: "Saved {count} permission rule(s)",
+          },
+          { count },
+        ),
+      );
+      setDrafts((prev) => ({
+        ...prev,
+        [scopeType]: { ...prev[scopeType], dirty: false },
+      }));
       onRulesChanged();
     } catch (err: any) {
       toast.error(err.message || "Failed to save rule");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveAll = async () => {
+    if (editingRuleId) {
+      await handleSaveCurrent();
+      return;
+    }
+    setSubmitting(true);
+    try {
+      let total = 0;
+      const next = { ...drafts };
+      // Save every dirty dimension, and always include the currently visible one
+      const typesToSave = DIM_TYPES.filter(
+        (type) => drafts[type].dirty || type === scopeType,
+      );
+
+      for (const type of typesToSave) {
+        const draft = next[type];
+        if (type === "document" && draft.docDrafts.length === 0) {
+          if (type === scopeType) {
+            toast.error(
+              t({
+                id: "Enterprise.RBAC.ScopeIdRequired",
+                message: "Target Scope value must be selected",
+              }),
+            );
+            return;
+          }
+          continue;
+        }
+        const count = await persistDimension(type, draft);
+        total += count;
+        next[type] = { ...draft, dirty: false };
+      }
+
+      setDrafts(next);
+      toast.success(
+        t(
+          {
+            id: "Enterprise.RBAC.RulesSavedCount",
+            message: "Saved {count} permission rule(s)",
+          },
+          { count: total },
+        ),
+      );
+      handleCancelForm();
+      onRulesChanged();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save rules");
     } finally {
       setSubmitting(false);
     }
@@ -318,6 +421,26 @@ export function PermissionRuleBuilder({
       toast.error(err.message || "Failed to remove rule");
     }
   };
+
+  const handleSaveCurrentAndSwitch = async () => {
+    if (!pendingSwitch) return;
+    setSubmitting(true);
+    try {
+      await persistDimension(scopeType, active);
+      setDrafts((prev) => ({
+        ...prev,
+        [scopeType]: { ...prev[scopeType], dirty: false },
+      }));
+      onRulesChanged();
+      commitSwitch(pendingSwitch);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save rule");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const dirtyCount = DIM_TYPES.filter((d) => drafts[d].dirty).length;
 
   return (
     <div className="space-y-4">
@@ -342,16 +465,7 @@ export function PermissionRuleBuilder({
         {!isAdding && !editingRuleId && (
           <button
             type="button"
-            onClick={() => {
-              setIsAdding(true);
-              setEditingRuleId(null);
-              setScopeType("category");
-              setScopeId("");
-              setScopeDisplayName("");
-              setDocDrafts([]);
-              setAllowActions(["view", "download"]);
-              setDenyActions([]);
-            }}
+            onClick={handleStartAdd}
             className="flex items-center gap-1.5 rounded-xl bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-all cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -361,47 +475,40 @@ export function PermissionRuleBuilder({
       </div>
 
       {(isAdding || editingRuleId) && (
-        <form
-          onSubmit={handleSaveRule}
-          className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3.5"
-        >
+        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3.5">
           <div className="flex items-center justify-between pb-2 border-b border-primary/10">
-            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              {editingRuleId ? (
-                <>
-                  <Edit2 className="h-3.5 w-3.5 text-primary" />
-                  <span>
-                    {t({
-                      id: "Enterprise.RBAC.EditRule",
-                      message: "Edit Permission Rule",
-                    })}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Plus className="h-3.5 w-3.5 text-primary" />
-                  <span>{t({ id: "Enterprise.RBAC.AddRule", message: "Add Rule" })}</span>
-                </>
-              )}
+            <span className="text-xs font-semibold text-foreground">
+              {editingRuleId
+                ? t({ id: "Enterprise.RBAC.EditRule", message: "Edit Permission Rule" })
+                : t({ id: "Enterprise.RBAC.AddRule", message: "Add Rule" })}
             </span>
+            {isAdding && dirtyCount > 0 ? (
+              <span className="text-[10px] text-amber-600 dark:text-amber-400">
+                {t(
+                  {
+                    id: "Enterprise.RBAC.UnsavedDimensions",
+                    message: "{count} dimension(s) with unsaved changes",
+                  },
+                  { count: dirtyCount },
+                )}
+              </span>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
-                {t({
-                  id: "Enterprise.RBAC.DimensionScope",
-                  message: "Dimension Scope",
-                })}
+                {t({ id: "Enterprise.RBAC.DimensionScope", message: "Dimension Scope" })}
               </label>
               <Select
                 value={scopeType}
                 onValueChange={(val) =>
-                  handleScopeTypeChange(val as PermissionScopeType)
+                  requestScopeTypeChange(val as PermissionScopeType)
                 }
+                disabled={!!editingRuleId}
               >
                 <SelectTrigger className="w-full h-9 bg-background">
-                  <SelectValue placeholder="Select Dimension" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="category">
@@ -438,43 +545,46 @@ export function PermissionRuleBuilder({
                   id: "Enterprise.RBAC.ScopeIdentifier",
                   message: "Target Item (Linked System Data)",
                 })}
-                <span className="text-rose-500 ml-1">*</span>
               </label>
 
               {scopeType === "category" && (
-                <CategoryHierarchySelector
-                  value={scopeId}
-                  onChange={(val, cat) => {
-                    setScopeId(val);
-                    setScopeDisplayName(cat ? cat.name : val);
-                  }}
-                  placeholder={t({
-                    id: "Enterprise.RBAC.SelectCategoryHierarchy",
-                    message: "Select category (with nested structure)",
-                  })}
-                />
-              )}
-
-              {scopeType === "tag" &&
-                (tags.length === 0 ? (
-                  <p className="text-xs text-amber-500 py-2">
+                <div className="space-y-1.5">
+                  <CategoryHierarchySelector
+                    value={active.scopeId || SCOPE_WILDCARD}
+                    onChange={(val) => {
+                      patchActive({
+                        scopeId: val || SCOPE_WILDCARD,
+                      });
+                    }}
+                    placeholder={t({
+                      id: "Enterprise.RBAC.SelectCategoryHierarchy",
+                      message: "Select category (with nested structure)",
+                    })}
+                    allOptionLabel={allCategoriesLabel}
+                    unclassifiedOptionLabel={unclassifiedLabel}
+                    unclassifiedOptionValue={UNCLASSIFIED_SCOPE_ID}
+                  />
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
                     {t({
-                      id: "Enterprise.RBAC.NoTags",
-                      message: "No tags currently assigned to documents.",
+                      id: "Enterprise.RBAC.WildcardCategoryHint",
+                      message:
+                        "All categories applies to every current and future folder, including Unclassified. A later rule on a specific category overrides this baseline.",
                     })}
                   </p>
-                ) : (
+                </div>
+              )}
+
+              {scopeType === "tag" && (
+                <div className="space-y-1.5">
                   <Select
-                    value={scopeId}
-                    onValueChange={(val) => {
-                      setScopeId(val);
-                      setScopeDisplayName(`#${val}`);
-                    }}
+                    value={active.scopeId || SCOPE_WILDCARD}
+                    onValueChange={(val) => patchActive({ scopeId: val })}
                   >
                     <SelectTrigger className="w-full h-9 bg-background">
                       <SelectValue placeholder="Select a Tag" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value={SCOPE_WILDCARD}>{allTagsLabel}</SelectItem>
                       {tags.map((tg) => (
                         <SelectItem key={tg} value={tg}>
                           #{tg}
@@ -482,35 +592,49 @@ export function PermissionRuleBuilder({
                       ))}
                     </SelectContent>
                   </Select>
-                ))}
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    {t({
+                      id: "Enterprise.RBAC.WildcardTagHint",
+                      message:
+                        "All tags applies to every current and future tag, and also to untagged documents. A later rule on a specific tag overrides this baseline.",
+                    })}
+                  </p>
+                </div>
+              )}
 
               {scopeType === "file_type" && (
-                <Select
-                  value={scopeId}
-                  onValueChange={(val) => {
-                    setScopeId(val);
-                    const opt = FILE_TYPE_OPTIONS.find((o) => o.value === val);
-                    setScopeDisplayName(opt ? opt.label : val);
-                  }}
-                >
-                  <SelectTrigger className="w-full h-9 bg-background">
-                    <SelectValue placeholder="Select File Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FILE_TYPE_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="space-y-1.5">
+                  <Select
+                    value={active.scopeId || SCOPE_WILDCARD}
+                    onValueChange={(val) => patchActive({ scopeId: val })}
+                  >
+                    <SelectTrigger className="w-full h-9 bg-background">
+                      <SelectValue placeholder="Select File Type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={SCOPE_WILDCARD}>{allFileTypesLabel}</SelectItem>
+                      {FILE_TYPE_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    {t({
+                      id: "Enterprise.RBAC.WildcardFileTypeHint",
+                      message:
+                        "All file types applies as a baseline. Unsupported actions for a type (e.g. edit on images) are ignored automatically. A later rule on a specific type overrides this baseline.",
+                    })}
+                  </p>
+                </div>
               )}
 
               {scopeType === "document" && (
                 <DocumentRuleTargetField
-                  drafts={docDrafts}
-                  defaultAllowActions={allowActions}
-                  defaultDenyActions={denyActions}
+                  drafts={active.docDrafts}
+                  defaultAllowActions={active.allowActions}
+                  defaultDenyActions={active.denyActions}
                   onChange={applyDocDraftsSelection}
                 />
               )}
@@ -527,10 +651,14 @@ export function PermissionRuleBuilder({
               </label>
               <PermissionActionMatrix
                 scopeType={scopeType}
-                scopeId={scopeId || "*"}
-                fileType={scopeType === "file_type" ? scopeId : undefined}
-                allowActions={allowActions}
-                denyActions={denyActions}
+                scopeId={active.scopeId || SCOPE_WILDCARD}
+                fileType={
+                  scopeType === "file_type" && active.scopeId !== SCOPE_WILDCARD
+                    ? active.scopeId
+                    : undefined
+                }
+                allowActions={active.allowActions}
+                denyActions={active.denyActions}
                 onToggleAllow={toggleAllow}
                 onToggleDeny={toggleDeny}
                 columnsClassName="grid-cols-2 sm:grid-cols-3"
@@ -548,7 +676,7 @@ export function PermissionRuleBuilder({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={handleCancelForm}
@@ -557,15 +685,31 @@ export function PermissionRuleBuilder({
               {t({ id: "Cancel", message: "Cancel" })}
             </button>
             <button
-              type="submit"
+              type="button"
               disabled={submitting}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary text-xs font-semibold text-primary-foreground shadow hover:bg-primary/90 cursor-pointer disabled:opacity-50"
+              onClick={handleSaveCurrent}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg border border-primary/30 bg-background text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>{t({ id: "Save", message: "Save Rule" })}</span>
+              <span>
+                {t({ id: "Enterprise.RBAC.SaveCurrent", message: "Save Current" })}
+              </span>
             </button>
+            {isAdding ? (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleSaveAll}
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary text-xs font-semibold text-primary-foreground shadow hover:bg-primary/90 cursor-pointer disabled:opacity-50"
+              >
+                {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>
+                  {t({ id: "Enterprise.RBAC.SaveAll", message: "Save All" })}
+                </span>
+              </button>
+            ) : null}
           </div>
-        </form>
+        </div>
       )}
 
       <PermissionRuleList
@@ -573,6 +717,65 @@ export function PermissionRuleBuilder({
         onEdit={handleStartEdit}
         onDelete={handleDeleteRule}
       />
+
+      <Dialog
+        open={!!pendingSwitch}
+        onOpenChange={(open) => {
+          if (!open) setPendingSwitch(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold">
+              {t({
+                id: "Enterprise.RBAC.SwitchDimensionTitle",
+                message: "Unsaved changes in this dimension",
+              })}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {t({
+                id: "Enterprise.RBAC.SwitchDimensionDesc",
+                message:
+                  "You have unsaved edits on the current dimension. Save them, discard them, or stay here.",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2 sm:justify-end">
+            <button
+              type="button"
+              className="px-3 py-1.5 rounded-lg border border-border text-xs cursor-pointer"
+              onClick={() => setPendingSwitch(null)}
+            >
+              {t({ id: "Enterprise.RBAC.StayHere", message: "Cancel Switch" })}
+            </button>
+            <button
+              type="button"
+              className="px-3 py-1.5 rounded-lg border border-border text-xs text-rose-600 cursor-pointer"
+              onClick={() => {
+                if (!pendingSwitch) return;
+                setDrafts((prev) => ({
+                  ...prev,
+                  [scopeType]: { ...prev[scopeType], dirty: false },
+                }));
+                commitSwitch(pendingSwitch);
+              }}
+            >
+              {t({ id: "Enterprise.RBAC.DiscardAndSwitch", message: "Discard" })}
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              className="px-3 py-1.5 rounded-lg bg-primary text-xs font-semibold text-primary-foreground cursor-pointer disabled:opacity-50"
+              onClick={handleSaveCurrentAndSwitch}
+            >
+              {t({
+                id: "Enterprise.RBAC.SaveCurrentAndSwitch",
+                message: "Save Current",
+              })}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

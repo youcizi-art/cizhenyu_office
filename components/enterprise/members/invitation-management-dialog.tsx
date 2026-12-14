@@ -157,7 +157,7 @@ export function InvitationManagementDialog({
                   className="w-full rounded-lg border border-border bg-background py-1.5 px-2.5 text-xs focus:ring-1 focus:ring-primary"
                 >
                   <option value="member">
-                    {t({ id: "Enterprise.Role.Member", message: "Member (Standard)" })}
+                    {t({ id: "Enterprise.Role.Member", message: "Member" })}
                   </option>
                   <option value="admin">
                     {t({ id: "Enterprise.Role.Admin", message: "Admin (Manager)" })}

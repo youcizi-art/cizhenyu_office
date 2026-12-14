@@ -18,8 +18,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth-guard";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { EnterpriseLoginDialog } from "@/components/enterprise/auth/enterprise-login-dialog";
-import { RoleBadge } from "@/components/enterprise/permissions/permission-badge";
-import { LogOut, Building2, Users, Activity } from "lucide-react";
+import { LogOut, Building2, Activity } from "lucide-react";
 
 export function Header({ children }: PropsWithChildren<{ className?: string }>) {
   const router = useRouter();
@@ -27,7 +26,6 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
   const { requiresPassword, isAuthenticated, handleLogout } = useAuth();
   const {
     user: enterpriseUser,
-    org: enterpriseOrg,
     isAuthenticated: isEnterpriseAuth,
     isAdmin: isEnterpriseAdmin,
     handleLogout: handleEnterpriseLogout,
@@ -120,23 +118,19 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
                   className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs transition-all border bg-primary/10 border-primary/20 text-primary dark:text-primary hover:bg-primary/20 cursor-pointer"
                   title={t({ id: "Enterprise.Header.ManageTeam", message: "Manage Workspace Members" })}
                 >
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span className="font-medium max-w-[100px] truncate">
-                    {enterpriseOrg?.name || "Enterprise"}
+                  <span className="font-medium max-w-[140px] truncate">
+                    {enterpriseUser.name || enterpriseUser.email}
                   </span>
-                  <RoleBadge role={enterpriseUser.role} size="sm" />
                 </Link>
               </div>
             ) : (
               <div
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs border bg-muted/40 border-border/40 text-foreground cursor-default"
-                title={enterpriseOrg?.name || "Enterprise"}
+                title={enterpriseUser.name || enterpriseUser.email}
               >
-                <Building2 className="w-3.5 h-3.5" />
-                <span className="font-medium max-w-[100px] truncate">
-                  {enterpriseOrg?.name || "Enterprise"}
+                <span className="font-medium max-w-[140px] truncate">
+                  {enterpriseUser.name || enterpriseUser.email}
                 </span>
-                <RoleBadge role={enterpriseUser.role} size="sm" />
               </div>
             )}
             <button

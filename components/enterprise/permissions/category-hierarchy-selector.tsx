@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { Folder, FolderTree } from "lucide-react";
 import { Category } from "@/lib/api";
+import { SCOPE_WILDCARD } from "@/functions/lib/permission-types";
 
 interface CategoryHierarchySelectorProps {
   categories?: Category[];
@@ -10,6 +11,11 @@ interface CategoryHierarchySelectorProps {
   onChange: (catId: string, category?: Category) => void;
   placeholder?: string;
   className?: string;
+  /** When set, prepend an "All categories" option with SCOPE_WILDCARD value. */
+  allOptionLabel?: string;
+  /** When set, add Unclassified synthetic category option. */
+  unclassifiedOptionLabel?: string;
+  unclassifiedOptionValue?: string;
 }
 
 interface TreeCategoryOption {
@@ -25,6 +31,9 @@ export function CategoryHierarchySelector({
   onChange,
   placeholder = "Select Category",
   className = "",
+  allOptionLabel,
+  unclassifiedOptionLabel,
+  unclassifiedOptionValue = "__unclassified__",
 }: CategoryHierarchySelectorProps) {
   const [fetchedCategories, setFetchedCategories] = React.useState<Category[]>([]);
 
@@ -86,6 +95,16 @@ export function CategoryHierarchySelector({
         <option value="" disabled>
           {placeholder}
         </option>
+        {allOptionLabel ? (
+          <option value={SCOPE_WILDCARD} className="py-1 font-semibold">
+            {allOptionLabel}
+          </option>
+        ) : null}
+        {unclassifiedOptionLabel ? (
+          <option value={unclassifiedOptionValue} className="py-1">
+            {unclassifiedOptionLabel}
+          </option>
+        ) : null}
         {flattenedTree.map((item) => {
           // 通过 Unicode 树枝或点阵展示真实的层级缩进
           const prefix = item.depth === 0 ? "📁 " : `${"\u00A0\u00A0".repeat(item.depth)}└─ 📄 `;

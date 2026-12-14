@@ -16,6 +16,8 @@ import { APP_ROOT, PRELOAD_HTML } from "@/utils/editor/utils";
 
 import { AuthGuard } from "@/components/auth-guard";
 import { Toaster } from "@/components/ui/sonner";
+import { openLocalFile } from "@/lib/open-local-file";
+import { toast } from "sonner";
 
 export default function MainLayout({
   children,
@@ -109,8 +111,18 @@ export default function MainLayout({
                 console.error("Failed to save dropped file to recent:", err);
               }
             }
-            await server.open(file);
-            router.push("/editor");
+            const result = await openLocalFile(file, server);
+            if (!result.ok) {
+              toast.error(
+                t({
+                  id: "UnsupportedLocalFileType",
+                  message:
+                    "This file type is not supported. Please open Office, PDF, Markdown, or a known source file.",
+                }),
+              );
+              return;
+            }
+            router.push(result.route);
           }}
         />
 

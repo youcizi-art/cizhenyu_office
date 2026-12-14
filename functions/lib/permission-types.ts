@@ -10,6 +10,15 @@ export type PermissionScopeType = "document" | "category" | "tag" | "file_type";
 export type SystemResourceType = "office" | "media" | "generic";
 
 /**
+ * Wildcard scope_id for category / tag / file_type rules.
+ * Exact scope_id at the same dimension always wins over this baseline.
+ */
+export const SCOPE_WILDCARD = "*";
+
+/** Synthetic category id for docs with categoryId=null (Unclassified). */
+export const UNCLASSIFIED_SCOPE_ID = "__unclassified__";
+
+/**
  * 各种资源类型的天然能力矩阵约束
  * Office 文档 (docx, xlsx, pptx, pdf, md): view, edit, download, share (单文档无 upload)
  * 媒体资源 (image, video, audio): view, download, share (不支持在线 edit)
