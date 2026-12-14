@@ -59,6 +59,8 @@ export function OpenView() {
         "pdf",
         "md",
         "markdown",
+        "note",
+        "table",
       ]);
       const validDocs = (res.documents || []).filter((d) => supportedTypes.has(d.type));
       // 按最后修改时间倒序排列
@@ -126,7 +128,7 @@ export function OpenView() {
         t({
           id: "UnsupportedLocalFileType",
           message:
-            "This file type is not supported. Please open Office, PDF, or Markdown files.",
+            "This file type is not supported. Please open Office, PDF, Markdown, Smart Note, or Data Table files.",
         }),
       );
       return;
@@ -135,7 +137,7 @@ export function OpenView() {
   };
 
   const pickerAccept =
-    ".docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf,.md,.markdown";
+    ".docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf,.md,.markdown,.note,.table";
 
   const getCategoryName = (catId: string | null) => {
     if (!catId) return t({ id: "Uncategorized", message: "Uncategorized" });
@@ -149,6 +151,8 @@ export function OpenView() {
     { type: "pptx", label: t({ id: "Presentation", message: "Presentation" }) },
     { type: "pdf", label: t({ id: "PDF", message: "PDF" }) },
     { type: "md", label: "Markdown" },
+    { type: "note", label: t({ id: "NewSmartNote", message: "Smart Note" }) },
+    { type: "table", label: t({ id: "NewDataTable", message: "Data Table" }) },
   ];
 
   return (

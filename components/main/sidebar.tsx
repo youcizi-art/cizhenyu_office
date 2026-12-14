@@ -68,6 +68,8 @@ export function Sidebar({ pathname }: SidebarProps) {
     },
     { type: "pdf", label: t({ id: "PDF", message: "PDF" }) },
     { type: "md", label: "Markdown" },
+    { type: "note", label: t({ id: "NewSmartNote", message: "Smart Note" }) },
+    { type: "table", label: t({ id: "NewDataTable", message: "Data Table" }) },
   ];
 
   const sidebarItems = [

@@ -1,9 +1,15 @@
 import { PagesContext } from "../../../types";
-import { errorResponse, loadMetadata, getR2Bucket, checkAndCleanExpiredShare } from "../../../utils";
+import {
+  errorResponse,
+  loadMetadata,
+  getR2Bucket,
+  checkAndCleanExpiredShare,
+  getMimeType,
+} from "../../../utils";
 
 /**
- * 公开接口：获取 Markdown 分享文档的文本内容 (仅限 md 类型)
- * 支持密码保护验证与时效检查
+ * Public API: plain-text / JSON preview content for shareable document types
+ * (md / note / table). Supports passcode and expiry checks.
  */
 export async function onRequestGet(context: PagesContext<"token">): Promise<Response> {
   const { env, params, request } = context;
@@ -25,17 +31,16 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
     return errorResponse("Share link does not exist or has expired", 404);
   }
 
-  // 惰性时效对比：如果已超过有效期，服务端自动关闭分享并回写持久化 R2
+  // Lazy expiry: clear share metadata when past shareExpiresAt
   const isExpired = await checkAndCleanExpiredShare(env, doc, metadata);
   if (isExpired) {
     return errorResponse("Share link has expired", 410);
   }
 
-  if (doc.type !== "md") {
+  if (doc.type !== "md" && doc.type !== "note" && doc.type !== "table") {
     return errorResponse("This document type does not support plain text preview", 400);
   }
 
-  // 校验提取密钥 (如果该文档设置了密码)
   if (doc.sharePassword) {
     const url = new URL(request.url);
     const providedKey = (
@@ -56,11 +61,19 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
   }
 
   const textContent = await object.text();
+  const contentType = getMimeType(
+    doc.name || `file.${doc.type}`,
+    doc.type === "md"
+      ? "text/markdown; charset=utf-8"
+      : doc.type === "note"
+        ? "application/vnd.cizhenyu.note+json; charset=utf-8"
+        : "application/vnd.cizhenyu.table+json; charset=utf-8",
+  );
 
   return new Response(textContent, {
     status: 200,
     headers: {
-      "Content-Type": "text/markdown; charset=utf-8",
+      "Content-Type": contentType,
       "Cache-Control": "public, max-age=60",
     },
   });

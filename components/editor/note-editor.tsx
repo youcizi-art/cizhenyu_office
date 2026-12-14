@@ -1,0 +1,233 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  filterSuggestionItems,
+  insertOrUpdateBlockForSlashMenu,
+} from "@blocknote/core";
+import {
+  SuggestionMenuController,
+  getDefaultReactSlashMenuItems,
+  useCreateBlockNote,
+} from "@blocknote/react";
+import { BlockNoteView } from "@blocknote/mantine";
+import { MantineProvider } from "@mantine/core";
+import { useTheme } from "next-themes";
+import { FileDown, Table2 } from "lucide-react";
+import { toast } from "sonner";
+import "@blocknote/core/fonts/inter.css";
+import "@blocknote/mantine/style.css";
+import "@mantine/core/styles.css";
+import { useExtracted } from "@/hooks/use-i18n";
+import { parseNoteDocument, serializeNoteDocument } from "@/lib/note-document";
+import { uploadNoteAsset } from "@/lib/api";
+import { noteEditorSchema } from "@/components/editor/note/note-schema";
+import {
+  NoteEmbedProvider,
+  useNoteEmbedContext,
+} from "@/components/editor/note/note-embed-context";
+
+interface NoteEditorProps {
+  initialContent: string;
+  readOnly?: boolean;
+  /** Used when exporting Markdown filename. */
+  fileName?: string;
+  /** Category for newly created embedded .table files. */
+  defaultCategoryId?: string | null;
+  /**
+   * When false, hide embed slash item and stub existing embeds.
+   * Defaults to parent context (false inside embedded table row notes).
+   */
+  allowEmbeddedTables?: boolean;
+  onChange?: (content: string) => void;
+  onSave?: () => void;
+}
+
+/**
+ * BlockNote-based smart note editor (.note).
+ * Client-only; parent should mount after content is ready (same pattern as Markdown/Code).
+ */
+export function NoteEditor({
+  initialContent,
+  readOnly = false,
+  fileName,
+  defaultCategoryId = null,
+  allowEmbeddedTables,
+  onChange,
+  onSave,
+}: NoteEditorProps) {
+  const t = useExtracted();
+  const parentEmbed = useNoteEmbedContext();
+  const resolvedAllowEmbeds =
+    allowEmbeddedTables ?? parentEmbed.allowEmbeddedTables;
+
+  const { resolvedTheme } = useTheme();
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  const allowEmbedsRef = useRef(resolvedAllowEmbeds);
+  allowEmbedsRef.current = resolvedAllowEmbeds;
+
+  const initialBlocks = useMemo(
+    () => parseNoteDocument(initialContent),
+    [initialContent]
+  );
+
+  const editor = useCreateBlockNote({
+    schema: noteEditorSchema,
+    initialContent: initialBlocks,
+    uploadFile: async (file: File) => {
+      try {
+        const result = await uploadNoteAsset(file);
+        return result.url;
+      } catch (err) {
+        toast.error(
+          String(err).replace(/^Error:\s*/, "") ||
+            t({ id: "NoteImageUploadFailed", message: "Failed to upload image" })
+        );
+        throw err;
+      }
+    },
+  });
+
+  useEffect(() => {
+    return editor.onChange(() => {
+      if (readOnly) return;
+      onChangeRef.current?.(serializeNoteDocument(editor.document as never));
+    });
+  }, [editor, readOnly]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        onSaveRef.current?.();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const getSlashMenuItems = useCallback(
+    async (query: string) => {
+      const defaults = getDefaultReactSlashMenuItems(editor);
+      if (!allowEmbedsRef.current) {
+        return filterSuggestionItems(defaults, query);
+      }
+
+      const embedTableItem = {
+        title: t({
+          id: "EmbeddedTableSlashTitle",
+          message: "Embed Data Table",
+        }),
+        subtext: t({
+          id: "EmbeddedTableSlashSubtext",
+          message: "Link an existing .table file and edit it inline",
+        }),
+        aliases: ["table", "datatable", "embedtable", "systemtable", ".table"],
+        group: t({ id: "EmbeddedTableSlashGroup", message: "Embed" }),
+        icon: <Table2 size={18} />,
+        onItemClick: () => {
+          insertOrUpdateBlockForSlashMenu(editor, {
+            type: "embeddedTable",
+            props: {
+              tableFileId: "",
+              tableName: "",
+            },
+          });
+        },
+      };
+
+      return filterSuggestionItems([...defaults, embedTableItem], query);
+    },
+    [editor, t]
+  );
+
+  const handleExportMarkdown = () => {
+    try {
+      const markdown = editor.blocksToMarkdownLossy(editor.document);
+      const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const base =
+        (fileName || "smart-note").replace(/\.note$/i, "").replace(/\.md$/i, "") ||
+        "smart-note";
+      a.download = `${base}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success(
+        t({
+          id: "NoteMarkdownExported",
+          message: "Exported as Markdown (some formatting may be simplified)",
+        })
+      );
+    } catch (err) {
+      toast.error(
+        t({ id: "NoteMarkdownExportFailed", message: "Failed to export Markdown: " }) +
+          String(err)
+      );
+    }
+  };
+
+  const theme = resolvedTheme === "dark" ? "dark" : "light";
+  const embedContext = useMemo(
+    () => ({
+      readOnly,
+      defaultCategoryId,
+      allowEmbeddedTables: resolvedAllowEmbeds,
+      // Preserve ancestor chain / depth from parent (e.g. inside an embedded table).
+      ancestorTableIds: parentEmbed.ancestorTableIds,
+      embedDepth: parentEmbed.embedDepth,
+    }),
+    [
+      readOnly,
+      defaultCategoryId,
+      resolvedAllowEmbeds,
+      parentEmbed.ancestorTableIds,
+      parentEmbed.embedDepth,
+    ]
+  );
+
+  return (
+    <NoteEmbedProvider value={embedContext}>
+      <MantineProvider forceColorScheme={theme}>
+        <div className="note-editor-root h-full w-full overflow-auto bg-background flex flex-col">
+          <div className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-border/60 bg-background/90 px-4 py-2 backdrop-blur-md md:px-8">
+            <button
+              type="button"
+              onClick={handleExportMarkdown}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+              title={t({
+                id: "ExportAsMarkdown",
+                message: "Export as Markdown",
+              })}
+            >
+              <FileDown className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>
+                {t({ id: "ExportAsMarkdown", message: "Export as Markdown" })}
+              </span>
+            </button>
+          </div>
+          <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 md:px-8">
+            <BlockNoteView
+              editor={editor}
+              editable={!readOnly}
+              theme={theme}
+              slashMenu={false}
+              className="min-h-[60vh]"
+            >
+              <SuggestionMenuController
+                triggerCharacter="/"
+                getItems={getSlashMenuItems}
+              />
+            </BlockNoteView>
+          </div>
+        </div>
+      </MantineProvider>
+    </NoteEmbedProvider>
+  );
+}

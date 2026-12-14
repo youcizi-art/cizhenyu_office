@@ -27,6 +27,8 @@ import {
 import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "@/utils/recent-files";
 import { MarkdownPreviewView } from "@/components/editor/markdown-preview-view";
+import { NotePreviewView } from "@/components/editor/note-preview-view";
+import { TablePreviewView } from "@/components/editor/table/table-preview-view";
 import { MediaShareView } from "@/components/share/media-share-view";
 import { ShareCountdownBadge } from "@/components/share/share-countdown-badge";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -67,6 +69,8 @@ function ShareDownloadContent() {
   const isPreviewableDoc =
     docTypeLower === "md" ||
     docTypeLower === "markdown" ||
+    docTypeLower === "note" ||
+    docTypeLower === "table" ||
     docTypeLower === "image" ||
     docTypeLower === "video" ||
     docTypeLower === "audio";
@@ -89,25 +93,26 @@ function ShareDownloadContent() {
 
         const isMedia =
           info.type === "image" || info.type === "video" || info.type === "audio";
-        const isMd = info.type === "md";
+        const isTextPreview =
+          info.type === "md" || info.type === "note" || info.type === "table";
         const wantsPreview = info.shareMode === "preview" || queryMode === "preview";
 
         if (wantsPreview) {
           if (!info.requiresPassword) {
-            if (isMd) {
+            if (isTextPreview) {
               const content = await getShareContent(token);
               setMarkdownContent(content);
             } else if (isMedia) {
               setMediaVerified(true);
             }
           } else if (initialKey.trim()) {
-            if (isMd) {
+            if (isTextPreview) {
               try {
                 const content = await getShareContent(token, initialKey.trim());
                 setMarkdownContent(content);
                 setVerifiedKey(initialKey.trim());
               } catch {
-                // 初始密钥无效，停留在输入密码界面
+                // Invalid initial key — stay on passcode form
               }
             } else if (isMedia) {
               try {
@@ -118,7 +123,7 @@ function ShareDownloadContent() {
                   setVerifiedKey(initialKey.trim());
                 }
               } catch {
-                // 初始密钥无效
+                // Invalid initial key
               }
             }
           }
@@ -208,7 +213,11 @@ function ShareDownloadContent() {
     setIsVerifying(true);
 
     try {
-      if (docInfo.type === "md") {
+      if (
+        docInfo.type === "md" ||
+        docInfo.type === "note" ||
+        docInfo.type === "table"
+      ) {
         const content = await getShareContent(token, passcode.trim());
         setMarkdownContent(content);
         setVerifiedKey(passcode.trim());
@@ -302,7 +311,7 @@ function ShareDownloadContent() {
     );
   }
 
-  // Markdown 在线展示预览模式 (验证成功)
+  // Markdown / Smart Note / Data Table preview modes
   if (isPreviewMode && docInfo.type === "md" && markdownContent !== null) {
     return (
       <>
@@ -311,6 +320,40 @@ function ShareDownloadContent() {
           docName={docInfo.name}
           docSize={docInfo.size}
           updatedAt={docInfo.updatedAt}
+          onDownload={() => handleDownload()}
+        />
+        <ShareCountdownBadge
+          expiresAt={docInfo.shareExpiresAt}
+          serverTime={docInfo.serverTime}
+        />
+      </>
+    );
+  }
+
+  if (isPreviewMode && docInfo.type === "note" && markdownContent !== null) {
+    return (
+      <>
+        <NotePreviewView
+          content={markdownContent}
+          docName={docInfo.name}
+          docSize={docInfo.size}
+          updatedAt={docInfo.updatedAt}
+          onDownload={() => handleDownload()}
+        />
+        <ShareCountdownBadge
+          expiresAt={docInfo.shareExpiresAt}
+          serverTime={docInfo.serverTime}
+        />
+      </>
+    );
+  }
+
+  if (isPreviewMode && docInfo.type === "table" && markdownContent !== null) {
+    return (
+      <>
+        <TablePreviewView
+          content={markdownContent}
+          docName={docInfo.name}
           onDownload={() => handleDownload()}
         />
         <ShareCountdownBadge

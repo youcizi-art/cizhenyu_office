@@ -13,12 +13,14 @@ const OFFICE_EXTS = new Set([
   "pdf",
 ]);
 
-/** sessionStorage bridge for opening local markdown into /editor */
+/** sessionStorage bridge for opening local text docs into /editor */
 export const LOCAL_TEXT_DRAFT_KEY = "cizhenyu.editor.localTextDraft";
+
+export type LocalTextDraftType = "md" | "note" | "table";
 
 export interface LocalTextDraft {
   name: string;
-  type: "md";
+  type: LocalTextDraftType;
   content: string;
 }
 
@@ -32,7 +34,12 @@ export function consumeLocalTextDraft(): LocalTextDraft | null {
     if (!raw) return null;
     sessionStorage.removeItem(LOCAL_TEXT_DRAFT_KEY);
     const parsed = JSON.parse(raw) as LocalTextDraft;
-    if (!parsed?.name || parsed.type !== "md") return null;
+    if (
+      !parsed?.name ||
+      (parsed.type !== "md" && parsed.type !== "note" && parsed.type !== "table")
+    ) {
+      return null;
+    }
     return {
       ...parsed,
       content: typeof parsed.content === "string" ? parsed.content : "",
@@ -50,6 +57,8 @@ export function isSupportedLocalFileName(fileName: string): boolean {
   const ext = fileName.split(".").pop()?.toLowerCase() || "";
   if (OFFICE_EXTS.has(ext)) return true;
   if (ext === "md" || ext === "markdown") return true;
+  if (ext === "note") return true;
+  if (ext === "table") return true;
   return false;
 }
 
@@ -66,11 +75,11 @@ export async function openLocalFile(
   }
 
   const detected = detectFileType(file.name);
-  if (detected === "md") {
+  if (detected === "md" || detected === "note" || detected === "table") {
     const content = await file.text();
     stashLocalTextDraft({
       name: file.name,
-      type: "md",
+      type: detected,
       content,
     });
     return { ok: true, route: "/editor?local=1" };
