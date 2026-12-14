@@ -2,7 +2,7 @@ import { converter } from "./x2t";
 import { MockSocket } from "./socket";
 import { User, Participant, AscSaveTypes, ServerOptions } from "./types";
 import { emptyDocx, emptyPdf, emptyPptx, emptyXlsx } from "./empty";
-import { getDocumentType, getFileExt } from "./utils";
+import { getDocumentType, getFileExt, resolveOpenFileType } from "./utils";
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
 
 function mergeBuffers(buffers: Uint8Array[]) {
@@ -87,7 +87,7 @@ export class EditorServer {
     fileType?: string
   ) {
     this.title = fileName;
-    this.fileType = fileType || getFileExt(fileName) || "docx";
+    this.fileType = resolveOpenFileType(fileName, fileType);
     const documentType = getDocumentType(this.fileType);
     this.id = randomId();
     this.loadPromise = this.loadDocument(buffer, this.fileType);
@@ -103,7 +103,7 @@ export class EditorServer {
     { fileType, fileName }: { fileType?: string; fileName?: string } = {},
   ) {
     const title = fileName || file.name;
-    this.fileType = fileType || getFileExt(file.name) || "docx";
+    this.fileType = resolveOpenFileType(title, fileType || getFileExt(file.name));
     const documentType = getDocumentType(this.fileType);
     this.id = randomId();
     this.file = file;
@@ -167,7 +167,7 @@ export class EditorServer {
     } = {},
   ) {
     const title = fileName || decodeURIComponent(url.split("/").pop() || "Document")
-    this.fileType = fileType || getFileExt(title) || "docx";
+    this.fileType = resolveOpenFileType(title, fileType);
     const documentType = getDocumentType(this.fileType);
     this.id = randomId();
     this.title = title;

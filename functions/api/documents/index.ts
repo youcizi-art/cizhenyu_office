@@ -64,7 +64,14 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     // 类型过滤
     if (typeFilter && typeFilter !== "All") {
       if (typeFilter === "Word" && doc.type !== "docx" && doc.type !== "doc") return false;
-      if (typeFilter === "Excel" && doc.type !== "xlsx" && doc.type !== "xls") return false;
+      if (
+        typeFilter === "Excel" &&
+        doc.type !== "xlsx" &&
+        doc.type !== "xls" &&
+        doc.type !== "csv"
+      ) {
+        return false;
+      }
       if (typeFilter === "PowerPoint" && doc.type !== "pptx" && doc.type !== "ppt") return false;
       if (typeFilter === "PDF" && doc.type !== "pdf") return false;
       if (typeFilter === "Markdown" && doc.type !== "md") return false;

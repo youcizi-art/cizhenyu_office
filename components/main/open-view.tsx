@@ -20,6 +20,8 @@ import {
   formatRelativeTime,
   type RecentFileRecord,
 } from "@/utils/recent-files";
+import { openLocalFile } from "@/lib/open-local-file";
+import { toast } from "sonner";
 
 export function OpenView() {
   const t = useExtracted();
@@ -51,6 +53,7 @@ export function OpenView() {
         "doc",
         "xlsx",
         "xls",
+        "csv",
         "pptx",
         "ppt",
         "pdf",
@@ -116,9 +119,23 @@ export function OpenView() {
         console.error("Failed to add to recent files:", error);
       }
     }
-    await server.open(file);
-    router.push("/editor");
+
+    const result = await openLocalFile(file, server);
+    if (!result.ok) {
+      toast.error(
+        t({
+          id: "UnsupportedLocalFileType",
+          message:
+            "This file type is not supported. Please open Office, PDF, or Markdown files.",
+        }),
+      );
+      return;
+    }
+    router.push(result.route);
   };
+
+  const pickerAccept =
+    ".docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf,.md,.markdown";
 
   const getCategoryName = (catId: string | null) => {
     if (!catId) return t({ id: "Uncategorized", message: "Uncategorized" });
@@ -138,7 +155,10 @@ export function OpenView() {
     <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* File Picker Card for uploading files */}
       <section>
-        <FilePickerCard onFileSelectWithHandle={handleFileSelectWithHandle} />
+        <FilePickerCard
+          onFileSelectWithHandle={handleFileSelectWithHandle}
+          accept={pickerAccept}
+        />
       </section>
 
       {/* Quick Start Section */}

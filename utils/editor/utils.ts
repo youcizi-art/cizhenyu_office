@@ -66,6 +66,28 @@ export const docTypeMap = {
   pdf: AppType.pdf,
 };
 
+/**
+ * Prefer the real filename extension for OnlyOffice/x2t conversion.
+ * Stored metadata often normalizes xls/csv → xlsx, which breaks parsing
+ * when the binary/text content does not match the declared type.
+ */
+export function resolveOpenFileType(
+  fileName: string,
+  fallbackType?: string,
+): string {
+  const ext = getFileExt(fileName);
+  if (ext && ext in docTypeMap) {
+    return ext;
+  }
+  if (fallbackType) {
+    const normalized = fallbackType.toLowerCase().replace(/^\./, "");
+    if (normalized in docTypeMap) {
+      return normalized;
+    }
+  }
+  return fallbackType || ext || "docx";
+}
+
 export function getDocumentType(ext: string) {
   const code = docTypeMap[ext.toLowerCase() as keyof typeof docTypeMap];
   const type = AppType[code] as DocumentType;

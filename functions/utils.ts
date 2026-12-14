@@ -201,6 +201,7 @@ export function getMimeType(fileName: string, defaultType: string = "application
     doc: "application/msword",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     xls: "application/vnd.ms-excel",
+    csv: "text/csv; charset=utf-8",
     pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     ppt: "application/vnd.ms-powerpoint",
   };

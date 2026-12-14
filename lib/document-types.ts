@@ -59,6 +59,15 @@ export const DOCUMENT_TYPES: Record<string, DocumentTypeConfig> = {
     hoverBorderColor: "hover:border-green-300 dark:hover:border-green-700",
     lightBgColor: "bg-green-100 dark:bg-green-900/40",
   },
+  csv: {
+    type: "csv",
+    icon: Sheet,
+    color: "text-green-600 dark:text-green-400",
+    bgColor: "bg-green-50 dark:bg-green-950/50",
+    hoverBgColor: "group-hover:bg-green-600",
+    hoverBorderColor: "hover:border-green-300 dark:hover:border-green-700",
+    lightBgColor: "bg-green-100 dark:bg-green-900/40",
+  },
   pptx: {
     type: "pptx",
     icon: Presentation,
@@ -160,10 +169,14 @@ export function detectFileType(fileName: string): DocumentType {
   if (["mp3", "wav", "ogg", "aac", "m4a", "flac"].includes(ext)) {
     return "audio";
   }
-  // 文档格式
-  if (["docx", "doc"].includes(ext)) return "docx";
-  if (["xlsx", "xls"].includes(ext)) return "xlsx";
-  if (["pptx", "ppt"].includes(ext)) return "pptx";
+  // Keep legacy/binary extensions distinct for x2t conversion
+  if (ext === "docx") return "docx";
+  if (ext === "doc") return "doc";
+  if (ext === "xlsx") return "xlsx";
+  if (ext === "xls") return "xls";
+  if (ext === "csv") return "csv";
+  if (ext === "pptx") return "pptx";
+  if (ext === "ppt") return "ppt";
   if (ext === "pdf") return "pdf";
   if (["md", "markdown"].includes(ext)) return "md";
 

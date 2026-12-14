@@ -1,4 +1,5 @@
 {
+  "UnsupportedLocalFileType": "This file type is not supported. Please open Office, PDF, or Markdown files.",
   "SavedToR2Success": "Successfully saved to Cloudflare R2",
   "UntitledDocument": "Untitled Document",
   "FirstSaveFailed": "Save failed: ",
@@ -116,7 +117,7 @@
   "rWGXO2": "Drop your file here",
   "h/ftND": "Choose a file",
   "Ouci9t": "Drag and drop your Office document here, or click to browse from your computer",
-  "LSeDhV": "Supports: DOCX, DOC, XLSX, XLS, PPTX, PPT, PDF",
+  "yJG7Pj": "Supports: DOCX, DOC, XLSX, XLS, CSV, PPTX, PPT, PDF",
   "/6/sPX": "Docs",
   "tHSb8p": "Desktop",
   "OnbqrE": "Downloads",
@@ -184,7 +185,7 @@
   "CurrentLocation": "Current",
   "MoveDocTitle": "Move Document to Category",
   "SelectTargetCategoryHint": "Select target category and click Confirm to move.",
-  "UnclassifiedCategory": "Unclassified",
+  "UnclassifiedCategory": "Unclassified (Root)",
   "ConfirmMove": "Confirm Move",
   "UploadModalTitle": "Upload File to Cloud",
   "ClickToReselect": "Click to reselect",

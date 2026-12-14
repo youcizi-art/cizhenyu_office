@@ -48,7 +48,7 @@ export function PaginationBar({
   };
 
   return (
-    <footer className="px-3 py-1.5 border-t border-border bg-card/70 backdrop-blur-xs flex items-center justify-between gap-2 text-xs shrink-0 select-none">
+    <footer className="px-3 py-1.5 border-t border-border bg-card/70 backdrop-blur-xs flex items-center justify-between gap-2 text-xs shrink-0 select-none z-10">
       {/* 左侧：纯数字条数信息与规格下拉选择 */}
       <div className="flex items-center gap-2 text-muted-foreground min-w-0">
         <span className="font-mono text-[11px] font-medium text-foreground tracking-tight whitespace-nowrap">

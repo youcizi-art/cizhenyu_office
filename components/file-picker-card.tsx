@@ -13,7 +13,7 @@ interface FilePickerCardProps {
 export function FilePickerCard({
   onFileSelect,
   onFileSelectWithHandle,
-  accept = ".docx,.doc,.xlsx,.xls,.pptx,.ppt,.pdf",
+  accept = ".docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf",
 }: FilePickerCardProps) {
   const t = useExtracted();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -43,6 +43,7 @@ export function FilePickerCard({
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
                   [".xlsx"],
                 "application/vnd.ms-excel": [".xls"],
+                "text/csv": [".csv"],
                 "application/vnd.openxmlformats-officedocument.presentationml.presentation":
                   [".pptx"],
                 "application/vnd.ms-powerpoint": [".ppt"],
@@ -165,6 +166,7 @@ export function FilePickerCard({
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
                 [".xlsx"],
               "application/vnd.ms-excel": [".xls"],
+              "text/csv": [".csv"],
               "application/vnd.openxmlformats-officedocument.presentationml.presentation":
                 [".pptx"],
               "application/vnd.ms-powerpoint": [".ppt"],
@@ -248,7 +250,7 @@ export function FilePickerCard({
             )}
           </p>
           <p className="text-[10px] text-text-secondary/70 mb-4">
-            {t("Supports: DOCX, DOC, XLSX, XLS, PPTX, PPT, PDF")}
+            {t("Supports: DOCX, DOC, XLSX, XLS, CSV, PPTX, PPT, PDF")}
           </p>
 
           {/* Quick access buttons for File System Access API */}

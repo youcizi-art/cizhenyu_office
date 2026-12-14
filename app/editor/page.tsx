@@ -28,6 +28,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { UnsavedChangesDialog } from "@/components/editor/unsaved-changes-dialog";
 import { FirstSaveModal } from "@/components/editor/first-save-modal";
+import { consumeLocalTextDraft } from "@/lib/open-local-file";
 import {
   ArrowLeft,
   Save,
@@ -220,6 +221,7 @@ function EditorWorkspace() {
       setDocId(paramDocId);
     }
     const newDoc = searchParams.get("new");
+    const isLocal = searchParams.get("local") === "1";
     const paramLang = searchParams.get("lang");
     const paramTheme = searchParams.get("theme");
 
@@ -425,6 +427,18 @@ function EditorWorkspace() {
     };
 
     const init = async () => {
+      // 0. Local markdown draft (bypass OnlyOffice)
+      if (isLocal && !paramDocId) {
+        const draft = consumeLocalTextDraft();
+        if (draft) {
+          setDocType(draft.type);
+          setDocTitle(draft.name);
+          setMarkdownContent(draft.content);
+          markdownContentRef.current = draft.content;
+          return;
+        }
+      }
+
       // 1. 从云端 R2 打开已有在线文档
       if (paramDocId) {
         try {
