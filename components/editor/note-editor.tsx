@@ -212,7 +212,7 @@ export function NoteEditor({
               </span>
             </button>
           </div>
-          <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 md:px-8">
+          <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 md:px-8">
             <BlockNoteView
               editor={editor}
               editable={!readOnly}
