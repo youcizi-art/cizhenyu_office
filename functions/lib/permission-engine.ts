@@ -86,6 +86,11 @@ export async function canUserUploadToCategory(
   categoryId: string | null,
   fileType: string = "docx",
 ): Promise<boolean> {
+  // Super-admin / admin: no category upload restrictions
+  if (user.role === "owner" || user.role === "admin") {
+    return true;
+  }
+
   const resolved = await resolveUserEffectivePermissions(db, user, {
     id: "__upload_probe__",
     type: fileType,
@@ -104,11 +109,14 @@ export async function resolveUserEffectivePermissions(
   const supportedCaps = new Set<DocumentAction>(RESOURCE_TYPE_CAPABILITIES[resourceType]);
 
   // 1. Owner & Admin 直接放行所有客观支持的操作
+  // upload 是分类容器动作，不受单文件类型能力矩阵约束
   if (user.role === "owner" || user.role === "admin") {
-    const actions = ALL_ACTIONS.filter((act) => supportedCaps.has(act));
+    const actions = ALL_ACTIONS.filter(
+      (act) => act === "upload" || supportedCaps.has(act),
+    );
     const details = {} as Record<DocumentAction, ResolvedPermissionDetail>;
     for (const act of ALL_ACTIONS) {
-      if (!supportedCaps.has(act)) {
+      if (act !== "upload" && !supportedCaps.has(act)) {
         details[act] = {
           action: act,
           granted: false,
@@ -144,10 +152,12 @@ export async function resolveUserEffectivePermissions(
       allowedByDirect = ["view"];
     }
 
-    const actions = allowedByDirect.filter((act) => supportedCaps.has(act));
+    const actions = allowedByDirect.filter(
+      (act) => act === "upload" || supportedCaps.has(act),
+    );
     const details = {} as Record<DocumentAction, ResolvedPermissionDetail>;
     for (const act of ALL_ACTIONS) {
-      if (!supportedCaps.has(act)) {
+      if (act !== "upload" && !supportedCaps.has(act)) {
         details[act] = {
           action: act,
           granted: false,
@@ -188,11 +198,13 @@ export async function resolveUserEffectivePermissions(
   if (groupIds.length === 0) {
     const isViewer = user.role === "viewer";
     const baseAllowed: DocumentAction[] = isViewer ? ["view"] : ALL_ACTIONS;
-    const actions = baseAllowed.filter((act) => supportedCaps.has(act));
+    const actions = baseAllowed.filter(
+      (act) => act === "upload" || supportedCaps.has(act),
+    );
 
     const details = {} as Record<DocumentAction, ResolvedPermissionDetail>;
     for (const act of ALL_ACTIONS) {
-      if (!supportedCaps.has(act)) {
+      if (act !== "upload" && !supportedCaps.has(act)) {
         details[act] = {
           action: act,
           granted: false,
@@ -230,8 +242,8 @@ export async function resolveUserEffectivePermissions(
   const finalActions: DocumentAction[] = [];
 
   for (const act of ALL_ACTIONS) {
-    // 首先校验客观类型是否支持
-    if (!supportedCaps.has(act)) {
+    // upload 属于分类容器能力，不按单文件类型能力矩阵拦截
+    if (act !== "upload" && !supportedCaps.has(act)) {
       details[act] = {
         action: act,
         granted: false,
