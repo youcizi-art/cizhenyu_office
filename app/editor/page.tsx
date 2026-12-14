@@ -96,6 +96,7 @@ function EditorWorkspace() {
   const activeDocIdRef = useRef<string | null>(null);
   const [docTitle, setDocTitle] = useState<string>("未命名文档");
   const [docType, setDocType] = useState<DocumentType>("docx");
+  const [docCategoryId, setDocCategoryId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [categories, setCategories] = useState<Category[]>([]);
 
@@ -571,11 +572,13 @@ function EditorWorkspace() {
         try {
           setDocId(paramDocId);
           const metaRes = await fetchDocumentsAndCategories();
+          setCategories(metaRes.categories || []);
           const currentMeta = metaRes.documents.find((d) => d.id === paramDocId);
           const name = currentMeta ? currentMeta.name : "在线文档";
           const type = (currentMeta ? currentMeta.type : "docx") as DocumentType;
           setDocTitle(name);
           setDocType(type);
+          setDocCategoryId(currentMeta?.categoryId ?? null);
 
           // 如果是旧版 .doc 文档，提醒用户将自动升级为现代 .docx 格式
           if (type === "doc" || name.toLowerCase().endsWith(".doc")) {
@@ -713,6 +716,7 @@ function EditorWorkspace() {
       setDocId(newDoc.id);
       setDocTitle(newDoc.name);
       setDocType(finalDocType);
+      setDocCategoryId(newDoc.categoryId ?? selectedCatId);
       setSaveModalOpen(false);
       isDirty.current = false;
 
@@ -899,6 +903,7 @@ function EditorWorkspace() {
               key={docId || "new-note"}
               initialContent={markdownContent}
               fileName={docTitle}
+              defaultCategoryId={docCategoryId}
               readOnly={isReadOnlyMode}
               onChange={(val) => {
                 if (isReadOnlyMode) return;

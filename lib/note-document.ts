@@ -21,7 +21,11 @@ export const DEFAULT_NOTE_BLOCKS: PartialBlock[] = [
   },
   {
     type: "bulletListItem",
-    content: "Blocks, headings, lists, and tables",
+    content: "Blocks, headings, lists, and images",
+  },
+  {
+    type: "bulletListItem",
+    content: "Type / and choose Embed Data Table to link a system .table file",
   },
   {
     type: "bulletListItem",

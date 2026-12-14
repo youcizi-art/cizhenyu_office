@@ -1,11 +1,19 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
-import { useCreateBlockNote } from "@blocknote/react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  filterSuggestionItems,
+  insertOrUpdateBlockForSlashMenu,
+} from "@blocknote/core";
+import {
+  SuggestionMenuController,
+  getDefaultReactSlashMenuItems,
+  useCreateBlockNote,
+} from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import { MantineProvider } from "@mantine/core";
 import { useTheme } from "next-themes";
-import { FileDown } from "lucide-react";
+import { FileDown, Table2 } from "lucide-react";
 import { toast } from "sonner";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";
@@ -13,12 +21,16 @@ import "@mantine/core/styles.css";
 import { useExtracted } from "@/hooks/use-i18n";
 import { parseNoteDocument, serializeNoteDocument } from "@/lib/note-document";
 import { uploadNoteAsset } from "@/lib/api";
+import { noteEditorSchema } from "@/components/editor/note/note-schema";
+import { NoteEmbedProvider } from "@/components/editor/note/note-embed-context";
 
 interface NoteEditorProps {
   initialContent: string;
   readOnly?: boolean;
   /** Used when exporting Markdown filename. */
   fileName?: string;
+  /** Category for newly created embedded .table files. */
+  defaultCategoryId?: string | null;
   onChange?: (content: string) => void;
   onSave?: () => void;
 }
@@ -31,6 +43,7 @@ export function NoteEditor({
   initialContent,
   readOnly = false,
   fileName,
+  defaultCategoryId = null,
   onChange,
   onSave,
 }: NoteEditorProps) {
@@ -47,6 +60,7 @@ export function NoteEditor({
   );
 
   const editor = useCreateBlockNote({
+    schema: noteEditorSchema,
     initialContent: initialBlocks,
     uploadFile: async (file: File) => {
       try {
@@ -65,7 +79,7 @@ export function NoteEditor({
   useEffect(() => {
     return editor.onChange(() => {
       if (readOnly) return;
-      onChangeRef.current?.(serializeNoteDocument(editor.document));
+      onChangeRef.current?.(serializeNoteDocument(editor.document as never));
     });
   }, [editor, readOnly]);
 
@@ -79,6 +93,39 @@ export function NoteEditor({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
+
+  const getSlashMenuItems = useCallback(
+    async (query: string) => {
+      const embedTableItem = {
+        title: t({
+          id: "EmbeddedTableSlashTitle",
+          message: "Embed Data Table",
+        }),
+        subtext: t({
+          id: "EmbeddedTableSlashSubtext",
+          message: "Link an existing .table file and edit it inline",
+        }),
+        aliases: ["table", "datatable", "embedtable", "systemtable", ".table"],
+        group: t({ id: "EmbeddedTableSlashGroup", message: "Embed" }),
+        icon: <Table2 size={18} />,
+        onItemClick: () => {
+          insertOrUpdateBlockForSlashMenu(editor, {
+            type: "embeddedTable",
+            props: {
+              tableFileId: "",
+              tableName: "",
+            },
+          });
+        },
+      };
+
+      return filterSuggestionItems(
+        [...getDefaultReactSlashMenuItems(editor), embedTableItem],
+        query
+      );
+    },
+    [editor, t]
+  );
 
   const handleExportMarkdown = () => {
     try {
@@ -110,35 +157,47 @@ export function NoteEditor({
   };
 
   const theme = resolvedTheme === "dark" ? "dark" : "light";
+  const embedContext = useMemo(
+    () => ({ readOnly, defaultCategoryId }),
+    [readOnly, defaultCategoryId]
+  );
 
   return (
-    <MantineProvider forceColorScheme={theme}>
-      <div className="note-editor-root h-full w-full overflow-auto bg-background flex flex-col">
-        <div className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-border/60 bg-background/90 px-4 py-2 backdrop-blur-md md:px-8">
-          <button
-            type="button"
-            onClick={handleExportMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
-            title={t({
-              id: "ExportAsMarkdown",
-              message: "Export as Markdown",
-            })}
-          >
-            <FileDown className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>
-              {t({ id: "ExportAsMarkdown", message: "Export as Markdown" })}
-            </span>
-          </button>
+    <NoteEmbedProvider value={embedContext}>
+      <MantineProvider forceColorScheme={theme}>
+        <div className="note-editor-root h-full w-full overflow-auto bg-background flex flex-col">
+          <div className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-border/60 bg-background/90 px-4 py-2 backdrop-blur-md md:px-8">
+            <button
+              type="button"
+              onClick={handleExportMarkdown}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+              title={t({
+                id: "ExportAsMarkdown",
+                message: "Export as Markdown",
+              })}
+            >
+              <FileDown className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>
+                {t({ id: "ExportAsMarkdown", message: "Export as Markdown" })}
+              </span>
+            </button>
+          </div>
+          <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 md:px-8">
+            <BlockNoteView
+              editor={editor}
+              editable={!readOnly}
+              theme={theme}
+              slashMenu={false}
+              className="min-h-[60vh]"
+            >
+              <SuggestionMenuController
+                triggerCharacter="/"
+                getItems={getSlashMenuItems}
+              />
+            </BlockNoteView>
+          </div>
         </div>
-        <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 md:px-8">
-          <BlockNoteView
-            editor={editor}
-            editable={!readOnly}
-            theme={theme}
-            className="min-h-[60vh]"
-          />
-        </div>
-      </div>
-    </MantineProvider>
+      </MantineProvider>
+    </NoteEmbedProvider>
   );
 }
