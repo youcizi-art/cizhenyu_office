@@ -18,6 +18,8 @@ export interface TablePickerSelection {
 interface TablePickerModalProps {
   open: boolean;
   defaultCategoryId: string | null;
+  /** Hide tables already in the embed ancestor chain (cycle prevention). */
+  excludeIds?: readonly string[];
   onClose: () => void;
   onSelect: (selection: TablePickerSelection) => void;
 }
@@ -28,6 +30,7 @@ interface TablePickerModalProps {
 export function TablePickerModal({
   open,
   defaultCategoryId,
+  excludeIds = [],
   onClose,
   onSelect,
 }: TablePickerModalProps) {
@@ -73,10 +76,12 @@ export function TablePickerModal({
   }, [open, t]);
 
   const filtered = useMemo(() => {
+    const excluded = new Set(excludeIds);
+    const available = tables.filter((doc) => !excluded.has(doc.id));
     const q = query.trim().toLowerCase();
-    if (!q) return tables;
-    return tables.filter((doc) => doc.name.toLowerCase().includes(q));
-  }, [tables, query]);
+    if (!q) return available;
+    return available.filter((doc) => doc.name.toLowerCase().includes(q));
+  }, [tables, query, excludeIds]);
 
   const handleCreate = async () => {
     setCreating(true);

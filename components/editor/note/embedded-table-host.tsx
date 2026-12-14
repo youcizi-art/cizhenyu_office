@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { ExternalLink, Loader2, Table2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, Loader2, Table2 } from "lucide-react";
 import type { BlockNoteEditor } from "@blocknote/core";
 import { toast } from "sonner";
 import { useExtracted } from "@/hooks/use-i18n";
@@ -10,7 +10,11 @@ import {
   getDocumentContentBlob,
   updateDocumentContent,
 } from "@/lib/api";
-import { useNoteEmbedContext } from "./note-embed-context";
+import {
+  NoteEmbedProvider,
+  shouldBlockEmbeddedTable,
+  useNoteEmbedContext,
+} from "./note-embed-context";
 import {
   TablePickerModal,
   type TablePickerSelection,
@@ -48,23 +52,79 @@ type LoadState =
   | { status: "ready"; content: string; name: string }
   | { status: "error"; message: string };
 
+function EmbedBlockedState({
+  reason,
+  tableFileId,
+  tableName,
+}: {
+  reason: "disabled" | "cycle" | "depth";
+  tableFileId: string;
+  tableName: string;
+}) {
+  const t = useExtracted();
+  const message =
+    reason === "cycle"
+      ? t({
+          id: "EmbeddedTableCycleBlocked",
+          message:
+            "Circular embed blocked: this table is already open above. Open it in the full editor instead.",
+        })
+      : reason === "depth"
+        ? t({
+            id: "EmbeddedTableDepthBlocked",
+            message:
+              "Nested table embeds are limited to one level to keep the editor stable.",
+          })
+        : t({
+            id: "EmbeddedTableDisabledInRowNote",
+            message:
+              "Table embeds are disabled inside row notes to prevent recursive editors.",
+          });
+
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+      <AlertTriangle className="h-5 w-5 text-amber-500" />
+      <p className="text-sm text-muted-foreground max-w-sm">{message}</p>
+      {tableFileId ? (
+        <a
+          href={`/editor?id=${encodeURIComponent(tableFileId)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
+        >
+          <ExternalLink className="h-3 w-3" />
+          {tableName ||
+            t({ id: "EmbeddedTableOpenFull", message: "Open full editor" })}
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Renders a live TableModule bound to a .table document id stored on the block.
+ * Guards against self/cyclic embeds and nested depth that would crash the UI
+ * or cause dual-instance save races on the same table file.
  */
 export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
   const t = useExtracted();
-  const { readOnly, defaultCategoryId } = useNoteEmbedContext();
+  const embedCtx = useNoteEmbedContext();
+  const { readOnly, defaultCategoryId } = embedCtx;
   const tableFileId = block.props.tableFileId || "";
   const cachedName = block.props.tableName || "";
+
+  const blockReason = shouldBlockEmbeddedTable(tableFileId, embedCtx);
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>({ status: "idle" });
   const [reloadToken, setReloadToken] = useState(0);
 
-  const canEdit = !readOnly && editor.isEditable;
+  const canEdit =
+    !readOnly && editor.isEditable && embedCtx.allowEmbeddedTables;
+  const canMountLiveTable = Boolean(tableFileId) && !blockReason;
 
   useEffect(() => {
-    if (!tableFileId) {
+    if (!canMountLiveTable) {
       setLoadState({ status: "idle" });
       return;
     }
@@ -99,10 +159,32 @@ export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
     return () => {
       cancelled = true;
     };
-  }, [tableFileId, cachedName, reloadToken, t]);
+  }, [canMountLiveTable, tableFileId, cachedName, reloadToken, t]);
+
+  const nestedEmbedValue = useMemo(
+    () => ({
+      ancestorTableIds: tableFileId
+        ? [...embedCtx.ancestorTableIds, tableFileId]
+        : embedCtx.ancestorTableIds,
+      embedDepth: embedCtx.embedDepth + 1,
+      // Row notes under this table must not mount further live embeds.
+      allowEmbeddedTables: false,
+    }),
+    [embedCtx.ancestorTableIds, embedCtx.embedDepth, tableFileId]
+  );
 
   const updateBlockProps = useCallback(
     (selection: TablePickerSelection) => {
+      if (embedCtx.ancestorTableIds.includes(selection.id)) {
+        toast.error(
+          t({
+            id: "EmbeddedTableCycleBlocked",
+            message:
+              "Circular embed blocked: this table is already open above. Open it in the full editor instead.",
+          })
+        );
+        return;
+      }
       editor.updateBlock(block, {
         type: "embeddedTable",
         props: {
@@ -111,7 +193,7 @@ export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
         },
       });
     },
-    [editor, block]
+    [editor, block, embedCtx.ancestorTableIds, t]
   );
 
   const handlePersist = useCallback(
@@ -197,7 +279,13 @@ export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
       </div>
 
       <div className="h-[min(420px,65vh)] min-h-[240px]">
-        {!tableFileId ? (
+        {blockReason ? (
+          <EmbedBlockedState
+            reason={blockReason}
+            tableFileId={tableFileId}
+            tableName={cachedName}
+          />
+        ) : !tableFileId ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
             <p className="text-sm text-muted-foreground max-w-sm">
               {t({
@@ -233,19 +321,21 @@ export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
             </button>
           </div>
         ) : (
-          <TableModule
-            key={`${tableFileId}-${reloadToken}`}
-            initialContent={loadState.content}
-            readOnly={!canEdit}
-            onPersist={async (serialized) => {
-              try {
-                await handlePersist(serialized);
-              } catch (err) {
-                handlePersistError(err);
-                throw err;
-              }
-            }}
-          />
+          <NoteEmbedProvider value={nestedEmbedValue}>
+            <TableModule
+              key={`${tableFileId}-${reloadToken}`}
+              initialContent={loadState.content}
+              readOnly={!canEdit}
+              onPersist={async (serialized) => {
+                try {
+                  await handlePersist(serialized);
+                } catch (err) {
+                  handlePersistError(err);
+                  throw err;
+                }
+              }}
+            />
+          </NoteEmbedProvider>
         )}
       </div>
 
@@ -253,6 +343,7 @@ export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
         <TablePickerModal
           open={pickerOpen}
           defaultCategoryId={defaultCategoryId}
+          excludeIds={embedCtx.ancestorTableIds}
           onClose={() => setPickerOpen(false)}
           onSelect={updateBlockProps}
         />

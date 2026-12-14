@@ -129,6 +129,8 @@ export function RowDetailDrawer({
                   initialContent={rowNoteToEditorContent(row.noteContent)}
                   fileName={`${title || row.id}.note`}
                   readOnly={readOnly}
+                  // Prevent note→table→row-note→table recursion / dual-save races.
+                  allowEmbeddedTables={false}
                   onChange={(raw) => {
                     if (readOnly) return;
                     onNoteChange(row.id, editorContentToRowNote(raw));

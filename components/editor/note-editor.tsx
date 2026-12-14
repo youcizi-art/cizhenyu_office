@@ -22,7 +22,10 @@ import { useExtracted } from "@/hooks/use-i18n";
 import { parseNoteDocument, serializeNoteDocument } from "@/lib/note-document";
 import { uploadNoteAsset } from "@/lib/api";
 import { noteEditorSchema } from "@/components/editor/note/note-schema";
-import { NoteEmbedProvider } from "@/components/editor/note/note-embed-context";
+import {
+  NoteEmbedProvider,
+  useNoteEmbedContext,
+} from "@/components/editor/note/note-embed-context";
 
 interface NoteEditorProps {
   initialContent: string;
@@ -31,6 +34,11 @@ interface NoteEditorProps {
   fileName?: string;
   /** Category for newly created embedded .table files. */
   defaultCategoryId?: string | null;
+  /**
+   * When false, hide embed slash item and stub existing embeds.
+   * Defaults to parent context (false inside embedded table row notes).
+   */
+  allowEmbeddedTables?: boolean;
   onChange?: (content: string) => void;
   onSave?: () => void;
 }
@@ -44,15 +52,22 @@ export function NoteEditor({
   readOnly = false,
   fileName,
   defaultCategoryId = null,
+  allowEmbeddedTables,
   onChange,
   onSave,
 }: NoteEditorProps) {
   const t = useExtracted();
+  const parentEmbed = useNoteEmbedContext();
+  const resolvedAllowEmbeds =
+    allowEmbeddedTables ?? parentEmbed.allowEmbeddedTables;
+
   const { resolvedTheme } = useTheme();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
+  const allowEmbedsRef = useRef(resolvedAllowEmbeds);
+  allowEmbedsRef.current = resolvedAllowEmbeds;
 
   const initialBlocks = useMemo(
     () => parseNoteDocument(initialContent),
@@ -96,6 +111,11 @@ export function NoteEditor({
 
   const getSlashMenuItems = useCallback(
     async (query: string) => {
+      const defaults = getDefaultReactSlashMenuItems(editor);
+      if (!allowEmbedsRef.current) {
+        return filterSuggestionItems(defaults, query);
+      }
+
       const embedTableItem = {
         title: t({
           id: "EmbeddedTableSlashTitle",
@@ -119,10 +139,7 @@ export function NoteEditor({
         },
       };
 
-      return filterSuggestionItems(
-        [...getDefaultReactSlashMenuItems(editor), embedTableItem],
-        query
-      );
+      return filterSuggestionItems([...defaults, embedTableItem], query);
     },
     [editor, t]
   );
@@ -158,8 +175,21 @@ export function NoteEditor({
 
   const theme = resolvedTheme === "dark" ? "dark" : "light";
   const embedContext = useMemo(
-    () => ({ readOnly, defaultCategoryId }),
-    [readOnly, defaultCategoryId]
+    () => ({
+      readOnly,
+      defaultCategoryId,
+      allowEmbeddedTables: resolvedAllowEmbeds,
+      // Preserve ancestor chain / depth from parent (e.g. inside an embedded table).
+      ancestorTableIds: parentEmbed.ancestorTableIds,
+      embedDepth: parentEmbed.embedDepth,
+    }),
+    [
+      readOnly,
+      defaultCategoryId,
+      resolvedAllowEmbeds,
+      parentEmbed.ancestorTableIds,
+      parentEmbed.embedDepth,
+    ]
   );
 
   return (
