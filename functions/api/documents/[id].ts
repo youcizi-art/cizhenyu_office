@@ -52,6 +52,9 @@ export async function onRequestPut(context: PagesContext<"id">): Promise<Respons
         tags: doc.tags || [],
       });
 
+      if (!resolved.actions.includes("view")) {
+        return errorResponse("Document not found", 404);
+      }
       if (!resolved.actions.includes("edit")) {
         return errorResponse("Forbidden: You do not have 'edit' permission for this document", 403);
       }
@@ -133,6 +136,29 @@ export async function onRequestDelete(context: PagesContext<"id">): Promise<Resp
     }
 
     const doc = metadata.documents[docIndex];
+
+    // Enterprise RBAC: no view ⇒ hide existence; delete requires edit
+    if (env.DB) {
+      const { getEnterpriseSession } = await import("../../lib/rbac");
+      const { resolveUserEffectivePermissions } = await import("../../lib/permission-engine");
+      const { getDb } = await import("../../lib/db");
+      const session = await getEnterpriseSession(request, env);
+      if (session) {
+        const resolved = await resolveUserEffectivePermissions(getDb(env), session.user, {
+          id: doc.id,
+          type: doc.type,
+          categoryId: doc.categoryId,
+          tags: doc.tags || [],
+        });
+        if (!resolved.actions.includes("view")) {
+          return errorResponse("Document not found", 404);
+        }
+        if (!resolved.actions.includes("edit")) {
+          return errorResponse("Forbidden: You do not have 'edit' permission for this document", 403);
+        }
+      }
+    }
+
     // 从 R2 物理删除
     await bucket.delete(doc.r2Key);
 

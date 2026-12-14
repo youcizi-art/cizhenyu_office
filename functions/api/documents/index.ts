@@ -35,9 +35,24 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
 
   const metadata = await loadMetadata(env);
   const categories = metadata.categories || [];
-  const rawDocs = metadata.documents || [];
+  let rawDocs = metadata.documents || [];
 
-  // 收集全量已有标签
+  // Enterprise: hide documents without view — user must not know they exist
+  if (env.DB) {
+    try {
+      const { getEnterpriseSession } = await import("../../lib/rbac");
+      const { getDb } = await import("../../lib/db");
+      const { filterDocumentsVisibleToUser } = await import("../../lib/permission-engine");
+      const session = await getEnterpriseSession(request, env);
+      if (session) {
+        rawDocs = await filterDocumentsVisibleToUser(getDb(env), session.user, rawDocs);
+      }
+    } catch (e) {
+      console.error("Failed to filter documents by view permission:", e);
+    }
+  }
+
+  // 收集可见文档上的标签（避免从不可见文档泄露标签名）
   const tagSet = new Set<string>();
   rawDocs.forEach((d) => {
     d.tags?.forEach((t) => tagSet.add(t));

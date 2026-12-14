@@ -31,7 +31,29 @@ export async function onRequestPatch(context: PagesContext<"id">): Promise<Respo
     const metadata = await loadMetadata(env);
     const doc = metadata.documents.find((d) => d.id === docId);
     if (!doc) {
-      return errorResponse("文档不存在", 404);
+      return errorResponse("Document not found", 404);
+    }
+
+    // Enterprise RBAC: no view ⇒ hide existence; meta changes require edit
+    if (env.DB) {
+      const { getEnterpriseSession } = await import("../../../lib/rbac");
+      const { resolveUserEffectivePermissions } = await import("../../../lib/permission-engine");
+      const { getDb } = await import("../../../lib/db");
+      const session = await getEnterpriseSession(request, env);
+      if (session) {
+        const resolved = await resolveUserEffectivePermissions(getDb(env), session.user, {
+          id: doc.id,
+          type: doc.type,
+          categoryId: doc.categoryId,
+          tags: doc.tags || [],
+        });
+        if (!resolved.actions.includes("view")) {
+          return errorResponse("Document not found", 404);
+        }
+        if (!resolved.actions.includes("edit")) {
+          return errorResponse("Forbidden: You do not have 'edit' permission for this document", 403);
+        }
+      }
     }
 
     if (typeof body.name === "string" && body.name.trim()) {

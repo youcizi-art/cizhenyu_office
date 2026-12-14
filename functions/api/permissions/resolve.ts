@@ -97,6 +97,13 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       tags: parsedTags,
     });
 
+    // Non-admins must not learn that a no-view document exists
+    const isAdmin =
+      session.user.role === "owner" || session.user.role === "admin";
+    if (!isAdmin && !result.actions.includes("view")) {
+      return errorResponse("Document not found", 404);
+    }
+
     return jsonResponse({
       success: true,
       user: {

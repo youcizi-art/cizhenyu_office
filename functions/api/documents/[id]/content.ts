@@ -42,6 +42,10 @@ export async function onRequestGet(context: PagesContext<"id">): Promise<Respons
       tags: doc.tags || [],
     });
 
+    // No view ⇒ document is fully hidden (do not leak existence via 403)
+    if (!resolved.actions.includes("view")) {
+      return errorResponse("Document not found", 404);
+    }
     if (!resolved.actions.includes(requiredAction)) {
       return errorResponse(`Forbidden: You do not have '${requiredAction}' permission for this document`, 403);
     }

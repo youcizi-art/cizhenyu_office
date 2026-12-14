@@ -41,6 +41,9 @@ export async function onRequestPost(context: PagesContext<"id">): Promise<Respon
         tags: doc.tags || [],
       });
 
+      if (!resolved.actions.includes("view")) {
+        return errorResponse("Document not found", 404);
+      }
       if (!resolved.actions.includes("share")) {
         return errorResponse("Forbidden: You do not have 'share' permission for this document", 403);
       }

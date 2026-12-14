@@ -43,11 +43,39 @@ const ALL_ACTIONS: DocumentAction[] = ["view", "edit", "upload", "download", "sh
  * 3. 高优先级维度的决策完全遮蔽低优先级维度（如 document 明确配置了，则不再受 category 限制）
  * 4. 角色判定：Owner / Admin 拥有所有客观支持的操作
  * 5. 客观文件类型能力硬约束（例如压缩包或图片不能 edit）
+ * 6. view 是硬门槛：无 view 时文档对用户完全不可见，且其余动作一律失效
  *
  * 通配说明：category/tag/file_type 的 "*" 覆盖当前及后续目标；
  * 未分类文档视为 UNCLASSIFIED_SCOPE_ID，并可命中 category "*"；
  * 无标签文档可命中 tag "*"。
  */
+
+/** Without view, strip every other grant — file is fully hidden from the user. */
+function enforceViewPrerequisite(
+  result: EffectivePermissionsResult,
+): EffectivePermissionsResult {
+  if (result.isOwnerOrAdmin) return result;
+  if (result.actions.includes("view")) return result;
+
+  const details = { ...result.details } as Record<
+    DocumentAction,
+    ResolvedPermissionDetail
+  >;
+  for (const act of ALL_ACTIONS) {
+    if (act === "view") continue;
+    if (!details[act]?.granted) continue;
+    details[act] = {
+      ...details[act],
+      granted: false,
+      reason: "denied",
+    };
+  }
+  return {
+    ...result,
+    actions: [],
+    details,
+  };
+}
 /**
  * Probe whether a user may upload/create a document into a category
  * (null categoryId = Unclassified). Uses the same four-dimension resolver.
@@ -96,7 +124,7 @@ export async function resolveUserEffectivePermissions(
         };
       }
     }
-    return { actions, details, isOwnerOrAdmin: true };
+    return enforceViewPrerequisite({ actions, details, isOwnerOrAdmin: true });
   }
 
   // 1.5 核心最高优先级：单一用户对单一文档的专属权限覆盖 (User-Specific Document Override)
@@ -144,7 +172,7 @@ export async function resolveUserEffectivePermissions(
         };
       }
     }
-    return { actions, details, isOwnerOrAdmin: false };
+    return enforceViewPrerequisite({ actions, details, isOwnerOrAdmin: false });
   }
 
   // 2. 查询该用户所属的所有角色组 ID
@@ -187,7 +215,7 @@ export async function resolveUserEffectivePermissions(
         };
       }
     }
-    return { actions, details, isOwnerOrAdmin: false };
+    return enforceViewPrerequisite({ actions, details, isOwnerOrAdmin: false });
   }
 
   // 3. 批量查询用户所有关联角色组的所有权限规则
@@ -221,11 +249,81 @@ export async function resolveUserEffectivePermissions(
     }
   }
 
-  return {
+  return enforceViewPrerequisite({
     actions: finalActions,
     details,
     isOwnerOrAdmin: false,
-  };
+  });
+}
+
+/**
+ * Filter documents the user is allowed to know about (requires view).
+ * Owner/Admin see all. Used by document list APIs to hide denied files.
+ */
+export async function filterDocumentsVisibleToUser<
+  T extends { id: string; type: string; categoryId: string | null; tags?: string[] },
+>(
+  db: DatabaseClient,
+  user: EnterpriseUser,
+  docs: T[],
+): Promise<T[]> {
+  if (user.role === "owner" || user.role === "admin") {
+    return docs;
+  }
+
+  const visible: T[] = [];
+  // Resolve sequentially but reuse is acceptable for typical page sizes;
+  // each call hits DB for groups/rules — cache group+rules once below.
+  const userGroups = await db.query<{ role_group_id: string }>(
+    "SELECT role_group_id FROM user_role_groups WHERE user_id = ?",
+    user.id,
+  );
+  const groupIds = userGroups.map((g) => g.role_group_id);
+
+  const directPerms = await db.query<{ document_id: string; permission: string }>(
+    "SELECT document_id, permission FROM document_permissions WHERE user_id = ?",
+    user.id,
+  );
+  const directMap = new Map(directPerms.map((p) => [p.document_id, p.permission]));
+
+  let rules: RuleRow[] = [];
+  if (groupIds.length > 0) {
+    const placeholders = groupIds.map(() => "?").join(",");
+    rules = await db.query<RuleRow>(
+      `SELECT * FROM permission_rules WHERE role_group_id IN (${placeholders})`,
+      ...groupIds,
+    );
+  }
+
+  for (const doc of docs) {
+    const target: TargetDocInfo = {
+      id: doc.id,
+      type: doc.type,
+      categoryId: doc.categoryId,
+      tags: doc.tags || [],
+    };
+
+    const direct = directMap.get(doc.id);
+    if (direct) {
+      // Any explicit ACL entry implies the user can at least see the doc
+      // (viewer/commenter/editor/owner all include view)
+      visible.push(doc);
+      continue;
+    }
+
+    if (groupIds.length === 0) {
+      // System baseline always grants view for member/viewer
+      visible.push(doc);
+      continue;
+    }
+
+    const viewResolved = resolveActionAcrossScopes("view", rules, target);
+    if (viewResolved.granted) {
+      visible.push(doc);
+    }
+  }
+
+  return visible;
 }
 
 /**
