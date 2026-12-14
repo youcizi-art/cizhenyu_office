@@ -67,6 +67,8 @@ export type DocumentType =
   | "ppt"
   | "pdf"
   | "md"
+  | "note"
+  | "table"
   | "code"
   | "image"
   | "video"

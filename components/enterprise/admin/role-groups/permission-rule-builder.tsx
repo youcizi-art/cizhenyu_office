@@ -51,6 +51,8 @@ const FILE_TYPE_OPTIONS = [
   { value: "pptx", label: "PowerPoint (*.pptx, *.ppt)" },
   { value: "pdf", label: "PDF Document (*.pdf)" },
   { value: "md", label: "Markdown Document (*.md)" },
+  { value: "note", label: "Smart Note (*.note)" },
+  { value: "table", label: "Data Table (*.table)" },
   { value: "code", label: "Source Code / Text (*.ts, *.json, *.py, *.txt...)" },
   { value: "image", label: "Media: Image (*.png, *.jpg, *.svg...)" },
   { value: "video", label: "Media: Video (*.mp4, *.webm...)" },

@@ -188,6 +188,8 @@ export function getMimeType(fileName: string, defaultType: string = "application
     flac: "audio/flac",
     pdf: "application/pdf",
     md: "text/markdown; charset=utf-8",
+    note: "application/vnd.cizhenyu.note+json; charset=utf-8",
+    table: "application/vnd.cizhenyu.table+json; charset=utf-8",
     txt: "text/plain; charset=utf-8",
     log: "text/plain; charset=utf-8",
     json: "application/json; charset=utf-8",

@@ -137,7 +137,7 @@ export function OpenView() {
   };
 
   const codeAccept = CODE_EXTENSIONS.map((ext) => `.${ext}`).join(",");
-  const pickerAccept = `.docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf,.md,.markdown,${codeAccept}`;
+  const pickerAccept = `.docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.pdf,.md,.markdown,.note,.table,${codeAccept}`;
 
   const getCategoryName = (catId: string | null) => {
     if (!catId) return t({ id: "Uncategorized", message: "Uncategorized" });
@@ -151,6 +151,8 @@ export function OpenView() {
     { type: "pptx", label: t({ id: "Presentation", message: "Presentation" }) },
     { type: "pdf", label: t({ id: "PDF", message: "PDF" }) },
     { type: "md", label: t({ id: "NewMarkdown", message: "Markdown" }) },
+    { type: "note", label: t({ id: "NewSmartNote", message: "Smart Note" }) },
+    { type: "table", label: t({ id: "NewDataTable", message: "Data Table" }) },
     { type: "code", label: t({ id: "NewCodeFile", message: "Code" }) },
   ];
 

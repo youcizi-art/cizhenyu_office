@@ -4,6 +4,8 @@ import {
   Presentation,
   FileType2,
   FileCode2,
+  StickyNote,
+  Table2,
   Image as ImageIcon,
   Video,
   Music,
@@ -105,6 +107,24 @@ export const DOCUMENT_TYPES: Record<string, DocumentTypeConfig> = {
     hoverBorderColor: "hover:border-purple-300 dark:hover:border-purple-700",
     lightBgColor: "bg-purple-100 dark:bg-purple-900/40",
   },
+  note: {
+    type: "note",
+    icon: StickyNote,
+    color: "text-violet-600 dark:text-violet-400",
+    bgColor: "bg-violet-50 dark:bg-violet-950/50",
+    hoverBgColor: "group-hover:bg-violet-600",
+    hoverBorderColor: "hover:border-violet-300 dark:hover:border-violet-700",
+    lightBgColor: "bg-violet-100 dark:bg-violet-900/40",
+  },
+  table: {
+    type: "table",
+    icon: Table2,
+    color: "text-teal-600 dark:text-teal-400",
+    bgColor: "bg-teal-50 dark:bg-teal-950/50",
+    hoverBgColor: "group-hover:bg-teal-600",
+    hoverBorderColor: "hover:border-teal-300 dark:hover:border-teal-700",
+    lightBgColor: "bg-teal-100 dark:bg-teal-900/40",
+  },
   code: {
     type: "code",
     icon: FileCode2,
@@ -189,6 +209,8 @@ export function detectFileType(fileName: string): DocumentType {
   if (ext === "ppt") return "ppt";
   if (ext === "pdf") return "pdf";
   if (["md", "markdown"].includes(ext)) return "md";
+  if (ext === "note") return "note";
+  if (ext === "table") return "table";
 
   if (isCodeFileName(fileName)) {
     return "code";

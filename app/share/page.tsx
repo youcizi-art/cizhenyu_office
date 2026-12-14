@@ -27,6 +27,8 @@ import {
 import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "@/utils/recent-files";
 import { MarkdownPreviewView } from "@/components/editor/markdown-preview-view";
+import { NotePreviewView } from "@/components/editor/note-preview-view";
+import { TablePreviewView } from "@/components/editor/table/table-preview-view";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { MediaShareView } from "@/components/share/media-share-view";
 import { ShareCountdownBadge } from "@/components/share/share-countdown-badge";
@@ -68,6 +70,8 @@ function ShareDownloadContent() {
   const isPreviewableDoc =
     docTypeLower === "md" ||
     docTypeLower === "markdown" ||
+    docTypeLower === "note" ||
+    docTypeLower === "table" ||
     docTypeLower === "code" ||
     docTypeLower === "image" ||
     docTypeLower === "video" ||
@@ -91,20 +95,23 @@ function ShareDownloadContent() {
 
         const isMedia =
           info.type === "image" || info.type === "video" || info.type === "audio";
-        const isMd = info.type === "md";
-        const isCode = info.type === "code";
+        const isTextPreview =
+          info.type === "md" ||
+          info.type === "code" ||
+          info.type === "note" ||
+          info.type === "table";
         const wantsPreview = info.shareMode === "preview" || queryMode === "preview";
 
         if (wantsPreview) {
           if (!info.requiresPassword) {
-            if (isMd || isCode) {
+            if (isTextPreview) {
               const content = await getShareContent(token);
               setMarkdownContent(content);
             } else if (isMedia) {
               setMediaVerified(true);
             }
           } else if (initialKey.trim()) {
-            if (isMd || isCode) {
+            if (isTextPreview) {
               try {
                 const content = await getShareContent(token, initialKey.trim());
                 setMarkdownContent(content);
@@ -211,7 +218,12 @@ function ShareDownloadContent() {
     setIsVerifying(true);
 
     try {
-      if (docInfo.type === "md" || docInfo.type === "code") {
+      if (
+        docInfo.type === "md" ||
+        docInfo.type === "code" ||
+        docInfo.type === "note" ||
+        docInfo.type === "table"
+      ) {
         const content = await getShareContent(token, passcode.trim());
         setMarkdownContent(content);
         setVerifiedKey(passcode.trim());
@@ -314,6 +326,40 @@ function ShareDownloadContent() {
           docName={docInfo.name}
           docSize={docInfo.size}
           updatedAt={docInfo.updatedAt}
+          onDownload={() => handleDownload()}
+        />
+        <ShareCountdownBadge
+          expiresAt={docInfo.shareExpiresAt}
+          serverTime={docInfo.serverTime}
+        />
+      </>
+    );
+  }
+
+  if (isPreviewMode && docInfo.type === "note" && markdownContent !== null) {
+    return (
+      <>
+        <NotePreviewView
+          content={markdownContent}
+          docName={docInfo.name}
+          docSize={docInfo.size}
+          updatedAt={docInfo.updatedAt}
+          onDownload={() => handleDownload()}
+        />
+        <ShareCountdownBadge
+          expiresAt={docInfo.shareExpiresAt}
+          serverTime={docInfo.serverTime}
+        />
+      </>
+    );
+  }
+
+  if (isPreviewMode && docInfo.type === "table" && markdownContent !== null) {
+    return (
+      <>
+        <TablePreviewView
+          content={markdownContent}
+          docName={docInfo.name}
           onDownload={() => handleDownload()}
         />
         <ShareCountdownBadge

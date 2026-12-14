@@ -22,6 +22,8 @@ export function isSupportedLocalFileName(fileName: string): boolean {
   const ext = fileName.split(".").pop()?.toLowerCase() || "";
   if (OFFICE_EXTS.has(ext)) return true;
   if (ext === "md" || ext === "markdown") return true;
+  if (ext === "note") return true;
+  if (ext === "table") return true;
   if (isCodeFileName(fileName)) return true;
   return false;
 }
@@ -39,7 +41,7 @@ export async function openLocalFile(
   }
 
   const detected = detectFileType(file.name);
-  if (detected === "code" || detected === "md") {
+  if (detected === "code" || detected === "md" || detected === "note" || detected === "table") {
     const content = await file.text();
     stashLocalTextDraft({
       name: file.name,

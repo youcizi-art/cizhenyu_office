@@ -2,7 +2,7 @@ import { PagesContext } from "../../../types";
 import { errorResponse, loadMetadata, getR2Bucket, checkAndCleanExpiredShare } from "../../../utils";
 
 /**
- * 公开接口：获取 Markdown 分享文档的文本内容 (仅限 md 类型)
+ * 公开接口：获取可文本预览分享文档内容（md / code / note）
  * 支持密码保护验证与时效检查
  */
 export async function onRequestGet(context: PagesContext<"token">): Promise<Response> {
@@ -31,7 +31,12 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
     return errorResponse("Share link has expired", 410);
   }
 
-  if (doc.type !== "md" && doc.type !== "code") {
+  if (
+    doc.type !== "md" &&
+    doc.type !== "code" &&
+    doc.type !== "note" &&
+    doc.type !== "table"
+  ) {
     return errorResponse("This document type does not support plain text preview", 400);
   }
 
@@ -58,7 +63,13 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
   const textContent = await object.text();
 
   const contentType =
-    doc.type === "code" ? "text/plain; charset=utf-8" : "text/markdown; charset=utf-8";
+    doc.type === "note"
+      ? "application/vnd.cizhenyu.note+json; charset=utf-8"
+      : doc.type === "table"
+        ? "application/vnd.cizhenyu.table+json; charset=utf-8"
+        : doc.type === "code"
+          ? "text/plain; charset=utf-8"
+          : "text/markdown; charset=utf-8";
 
   return new Response(textContent, {
     status: 200,

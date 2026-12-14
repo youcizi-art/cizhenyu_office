@@ -20,6 +20,8 @@ export type DocumentType =
   | "ppt"
   | "pdf"
   | "md"
+  | "note"
+  | "table"
   | "code"
   | "image"
   | "video"
@@ -168,6 +170,43 @@ export async function fetchDocumentsAndCategories(
     throw new Error(err.error || "Failed to fetch documents");
   }
   return res.json();
+}
+
+/**
+ * Upload an image/asset for Smart Notes (BlockNote). Returns a same-origin URL.
+ */
+export async function uploadNoteAsset(file: File | Blob, fileName?: string): Promise<{
+  id: string;
+  url: string;
+  name: string;
+  size: number;
+  contentType: string;
+}> {
+  const formData = new FormData();
+  const name =
+    fileName ||
+    (file instanceof File && file.name ? file.name : "image.png");
+  formData.append("file", file, name);
+  formData.append("name", name);
+
+  const res = await fetchWithAuth("/api/assets", {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to upload image");
+  }
+
+  const data = await res.json();
+  return {
+    id: data.id,
+    url: data.url,
+    name: data.name,
+    size: data.size,
+    contentType: data.contentType,
+  };
 }
 
 /**

@@ -6,6 +6,8 @@ import {
   Presentation,
   FileType2,
   FileCode2,
+  StickyNote,
+  Table2,
   Files,
 } from "lucide-react";
 import Image from "next/image";
@@ -64,6 +66,18 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
       icon: FileCode2,
       color:
         "text-brand-accent bg-accent dark:bg-brand-accent/20 dark:text-brand-accent hover:bg-accent dark:hover:bg-brand-accent/25",
+    },
+    {
+      type: "note",
+      icon: StickyNote,
+      color:
+        "text-violet-600 bg-violet-50 dark:bg-violet-900/40 dark:text-violet-400 hover:bg-violet-100 dark:hover:bg-violet-900/60",
+    },
+    {
+      type: "table",
+      icon: Table2,
+      color:
+        "text-teal-600 bg-teal-50 dark:bg-teal-900/40 dark:text-teal-400 hover:bg-teal-100 dark:hover:bg-teal-900/60",
     },
     {
       type: "code",

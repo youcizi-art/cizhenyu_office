@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useLayoutEffect, useRef, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useAppStore, useResolvedLanguage, useHasHydrated } from "@/store";
 import {
@@ -37,6 +38,8 @@ import {
   normalizeCodeExtension,
   setStoredCreateExtension,
 } from "@/components/editor/code-file-types";
+import { serializeDefaultNoteDocument } from "@/lib/note-document";
+import { serializeDefaultTableDocument } from "@/lib/table-document";
 import { UnsavedChangesDialog } from "@/components/editor/unsaved-changes-dialog";
 import { FirstSaveModal } from "@/components/editor/first-save-modal";
 import {
@@ -46,11 +49,28 @@ import {
   Loader2,
   FileText,
   FileCode2,
+  StickyNote,
+  Table2,
 } from "lucide-react";
 import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { useDocumentLock } from "@/hooks/use-document-lock";
 import { DocumentLockBanner } from "@/components/editor/document-lock-banner";
+
+const NoteEditor = dynamic(
+  () => import("@/components/editor/note-editor").then((m) => m.NoteEditor),
+  { ssr: false }
+);
+
+const TableModule = dynamic(
+  () =>
+    import("@/components/editor/table/table-module").then((m) => m.TableModule),
+  { ssr: false }
+);
+
+function isLightweightDocType(type: DocumentType | string | null | undefined): boolean {
+  return type === "md" || type === "code" || type === "note" || type === "table";
+}
 
 function EditorWorkspace() {
   const t = useExtracted();
@@ -60,6 +80,10 @@ function EditorWorkspace() {
   const theme = useAppStore((state) => state.theme);
   const hasHydrated = useHasHydrated();
   const isDirty = useRef(false);
+  const tablePersistApiRef = useRef<{
+    flushSave: () => Promise<void>;
+    getSerialized: () => string;
+  } | null>(null);
 
   // 企业版用户身份与权限
   const { user: enterpriseUser, isAuthenticated: isEnterpriseAuth } = useEnterprise();
@@ -139,17 +163,24 @@ function EditorWorkspace() {
       return;
     }
 
-    if (docType === "md" || docType === "code") {
+    if (isLightweightDocType(docType)) {
       setIsSaving(true);
       try {
+        if (docType === "table" && tablePersistApiRef.current) {
+          markdownContentRef.current = tablePersistApiRef.current.getSerialized();
+        }
+
         const text = markdownContentRef.current;
         const encoder = new TextEncoder();
         const buffer = encoder.encode(text);
         const currentDocId = activeDocIdRef.current || docId;
 
         if (currentDocId) {
-          // 已存在云端文档：静默保存覆盖 R2
-          await updateDocumentContent(currentDocId, buffer.buffer as ArrayBuffer);
+          if (docType === "table" && tablePersistApiRef.current) {
+            await tablePersistApiRef.current.flushSave();
+          } else {
+            await updateDocumentContent(currentDocId, buffer.buffer as ArrayBuffer);
+          }
           isDirty.current = false;
           toast.success(t({ id: "SavedToR2Success", message: "Successfully saved to Cloudflare R2" }));
           if (pendingExitAfterSaveRef.current) {
@@ -222,17 +253,33 @@ function EditorWorkspace() {
 
   // 触发本地文件导出
   const handleTriggerDownload = () => {
-    if (docType === "md" || docType === "code") {
+    if (isLightweightDocType(docType)) {
+      if (docType === "table" && tablePersistApiRef.current) {
+        markdownContentRef.current = tablePersistApiRef.current.getSerialized();
+      }
       const text = markdownContentRef.current;
       const blob = new Blob([text], {
-        type: docType === "md" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8",
+        type:
+          docType === "md"
+            ? "text/markdown;charset=utf-8"
+            : docType === "note"
+              ? "application/vnd.cizhenyu.note+json;charset=utf-8"
+              : docType === "table"
+                ? "application/vnd.cizhenyu.table+json;charset=utf-8"
+                : "text/plain;charset=utf-8",
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = /\.[a-z0-9]+$/i.test(docTitle)
-        ? docTitle
-        : `${docTitle}.${docType === "md" ? "md" : "txt"}`;
+      const fallbackExt =
+        docType === "md"
+          ? "md"
+          : docType === "note"
+            ? "note"
+            : docType === "table"
+              ? "table"
+              : "txt";
+      a.download = /\.[a-z0-9]+$/i.test(docTitle) ? docTitle : `${docTitle}.${fallbackExt}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -240,7 +287,11 @@ function EditorWorkspace() {
       toast.success(
         docType === "md"
           ? t({ id: "MarkdownDownloaded", message: "Markdown document downloaded to local" })
-          : t({ id: "CodeDownloaded", message: "Code file downloaded to local" })
+          : docType === "note"
+            ? t({ id: "NoteDownloaded", message: "Smart Note downloaded to local" })
+            : docType === "table"
+              ? t({ id: "TableDownloaded", message: "Data Table downloaded to local" })
+              : t({ id: "CodeDownloaded", message: "Code file downloaded to local" })
       );
       return;
     }
@@ -538,8 +589,8 @@ function EditorWorkspace() {
             );
           }
 
-          // Markdown / code：UTF-8 文本载入轻量编辑器
-          if (type === "md" || type === "code") {
+          // Markdown / code / note：UTF-8 文本载入轻量编辑器
+          if (isLightweightDocType(type)) {
             setIsMdLoading(true);
             const blob = await getDocumentContentBlob(paramDocId);
             const text = await blob.text();
@@ -567,6 +618,22 @@ function EditorWorkspace() {
           setDocTitle(`${untitledPrefix}.md`);
           setMarkdownContent(defaultMd);
           markdownContentRef.current = defaultMd;
+          return;
+        }
+
+        if (ft === "note") {
+          const defaultNote = serializeDefaultNoteDocument();
+          setDocTitle(`${untitledPrefix}.note`);
+          setMarkdownContent(defaultNote);
+          markdownContentRef.current = defaultNote;
+          return;
+        }
+
+        if (ft === "table") {
+          const defaultTable = serializeDefaultTableDocument();
+          setDocTitle(`${untitledPrefix}.table`);
+          setMarkdownContent(defaultTable);
+          markdownContentRef.current = defaultTable;
           return;
         }
 
@@ -695,7 +762,11 @@ function EditorWorkspace() {
           <div className="h-4 w-px bg-border" />
 
           <div className="flex items-center gap-2">
-            {docType === "md" || docType === "code" ? (
+            {docType === "note" ? (
+              <StickyNote className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+            ) : docType === "table" ? (
+              <Table2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            ) : docType === "md" || docType === "code" ? (
               <FileCode2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
             ) : (
               <FileText className="w-4 h-4 text-primary" />
@@ -774,8 +845,8 @@ function EditorWorkspace() {
         />
       )}
 
-      {/* 编辑器主体容器：如果为 md 则渲染现代化沉浸式 Markdown 工作台，否则渲染 OnlyOffice */}
-      {docType === "md" || docType === "code" ? (
+      {/* 轻量编辑器：md / code / note；其余走 OnlyOffice */}
+      {isLightweightDocType(docType) ? (
         <div className="w-full h-[calc(100vh-48px)] relative overflow-hidden bg-background">
           {isMdLoading ? (
             <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -823,6 +894,41 @@ function EditorWorkspace() {
                 />
               </div>
             </div>
+          ) : docType === "note" ? (
+            <NoteEditor
+              key={docId || "new-note"}
+              initialContent={markdownContent}
+              fileName={docTitle}
+              readOnly={isReadOnlyMode}
+              onChange={(val) => {
+                if (isReadOnlyMode) return;
+                markdownContentRef.current = val;
+                isDirty.current = true;
+              }}
+              onSave={handleTriggerSave}
+            />
+          ) : docType === "table" ? (
+            <TableModule
+              key={docId || "new-table"}
+              initialContent={markdownContent}
+              readOnly={isReadOnlyMode}
+              persistApiRef={tablePersistApiRef}
+              onDirtyChange={(dirty) => {
+                isDirty.current = dirty;
+              }}
+              onPersist={async (serialized) => {
+                markdownContentRef.current = serialized;
+                const cloudId = activeDocIdRef.current || docId;
+                if (!cloudId) {
+                  const err = new Error("Pending first save");
+                  (err as { code?: string }).code = "PENDING_FIRST_SAVE";
+                  throw err;
+                }
+                const encoder = new TextEncoder();
+                const buffer = encoder.encode(serialized);
+                await updateDocumentContent(cloudId, buffer.buffer as ArrayBuffer);
+              }}
+            />
           ) : (
             <MarkdownEditor
               initialContent={markdownContent}

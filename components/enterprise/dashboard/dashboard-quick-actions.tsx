@@ -10,6 +10,8 @@ import {
   FileSpreadsheet,
   Presentation,
   FileCode2,
+  StickyNote,
+  Table2,
   Users,
   Ticket,
   Plus,
@@ -30,7 +32,9 @@ export function DashboardQuickActions({
   const router = useRouter();
   const { isAdmin } = useEnterprise();
 
-  const handleCreateDocument = (type: "docx" | "xlsx" | "pptx" | "md" | "code") => {
+  const handleCreateDocument = (
+    type: "docx" | "xlsx" | "pptx" | "md" | "note" | "table" | "code"
+  ) => {
     router.push(getNewUrl(type));
   };
 
@@ -102,6 +106,36 @@ export function DashboardQuickActions({
             {t({ id: "NewMarkdown", message: "Markdown" })}
           </span>
           <span className="text-[10px] text-muted-foreground mt-0.5">.md</span>
+        </button>
+
+        {/* 新建 Smart Note */}
+        <button
+          type="button"
+          onClick={() => handleCreateDocument("note")}
+          className="flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-muted/50 hover:bg-violet-50/50 hover:border-violet-300 dark:border-white/5 dark:bg-white/5 dark:hover:bg-violet-500/10 dark:hover:border-violet-500/30 transition-all cursor-pointer group text-center"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 group-hover:scale-105 transition-transform mb-2">
+            <StickyNote className="h-5 w-5" />
+          </div>
+          <span className="text-xs font-medium text-foreground">
+            {t({ id: "NewSmartNote", message: "Smart Note" })}
+          </span>
+          <span className="text-[10px] text-muted-foreground mt-0.5">.note</span>
+        </button>
+
+        {/* 新建 Data Table */}
+        <button
+          type="button"
+          onClick={() => handleCreateDocument("table")}
+          className="flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-muted/50 hover:bg-teal-50/50 hover:border-teal-300 dark:border-white/5 dark:bg-white/5 dark:hover:bg-teal-500/10 dark:hover:border-teal-500/30 transition-all cursor-pointer group text-center"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 group-hover:scale-105 transition-transform mb-2">
+            <Table2 className="h-5 w-5" />
+          </div>
+          <span className="text-xs font-medium text-foreground">
+            {t({ id: "NewDataTable", message: "Data Table" })}
+          </span>
+          <span className="text-[10px] text-muted-foreground mt-0.5">.table</span>
         </button>
 
         {/* 新建 Code */}

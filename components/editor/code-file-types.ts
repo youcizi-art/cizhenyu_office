@@ -117,7 +117,7 @@ export const LOCAL_TEXT_DRAFT_KEY = "cizhenyu.editor.localTextDraft";
 
 export interface LocalTextDraft {
   name: string;
-  type: "code" | "md";
+  type: "code" | "md" | "note" | "table";
   content: string;
 }
 
@@ -131,7 +131,15 @@ export function consumeLocalTextDraft(): LocalTextDraft | null {
     if (!raw) return null;
     sessionStorage.removeItem(LOCAL_TEXT_DRAFT_KEY);
     const parsed = JSON.parse(raw) as LocalTextDraft;
-    if (!parsed?.name || (parsed.type !== "code" && parsed.type !== "md")) return null;
+    if (
+      !parsed?.name ||
+      (parsed.type !== "code" &&
+        parsed.type !== "md" &&
+        parsed.type !== "note" &&
+        parsed.type !== "table")
+    ) {
+      return null;
+    }
     return { ...parsed, content: typeof parsed.content === "string" ? parsed.content : "" };
   } catch {
     return null;
