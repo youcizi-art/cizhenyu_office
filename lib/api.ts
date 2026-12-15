@@ -2,6 +2,11 @@
  * 客户端 API 交互封装库
  */
 
+import type {
+  DocumentGeoMeta,
+  DocumentSeoMeta,
+} from "@/lib/document-seo-geo";
+
 export interface Category {
   id: string;
   name: string;
@@ -49,6 +54,10 @@ export interface DocumentMeta {
   pinnedAt?: number;
   tags?: string[];
   order?: number;
+  seoEnabled?: boolean;
+  geoEnabled?: boolean;
+  seo?: DocumentSeoMeta;
+  geo?: DocumentGeoMeta;
 }
 
 export interface DocumentQueryParams {
@@ -175,8 +184,38 @@ export async function fetchDocumentsAndCategories(
   return res.json();
 }
 
+/** Fetch Open Graph metadata for a public URL (authenticated). */
+export async function unfurlLink(url: string): Promise<{
+  url: string;
+  title: string;
+  description: string;
+  image: string;
+  favicon: string;
+  siteName: string;
+}> {
+  const res = await fetchWithAuth("/api/unfurl", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to unfurl URL");
+  }
+  const data = await res.json();
+  return {
+    url: data.url || url,
+    title: data.title || "",
+    description: data.description || "",
+    image: data.image || "",
+    favicon: data.favicon || "",
+    siteName: data.siteName || "",
+  };
+}
+
 /**
- * Upload an image/asset for Smart Notes (BlockNote). Returns a same-origin URL.
+ * Upload an image/video/file asset for Smart Notes (BlockNote).
+ * Returns an absolute /api/assets/:id URL suitable for share / CDN consumers.
  */
 export async function uploadNoteAsset(file: File | Blob, fileName?: string): Promise<{
   id: string;
@@ -184,11 +223,12 @@ export async function uploadNoteAsset(file: File | Blob, fileName?: string): Pro
   name: string;
   size: number;
   contentType: string;
+  kind?: string;
 }> {
   const formData = new FormData();
   const name =
     fileName ||
-    (file instanceof File && file.name ? file.name : "image.png");
+    (file instanceof File && file.name ? file.name : "upload.bin");
   formData.append("file", file, name);
   formData.append("name", name);
 
@@ -199,7 +239,7 @@ export async function uploadNoteAsset(file: File | Blob, fileName?: string): Pro
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "Failed to upload image");
+    throw new Error(err.error || "Failed to upload media");
   }
 
   const data = await res.json();
@@ -209,7 +249,24 @@ export async function uploadNoteAsset(file: File | Blob, fileName?: string): Pro
     name: data.name,
     size: data.size,
     contentType: data.contentType,
+    kind: data.kind,
   };
+}
+
+/** Public fetch of a .table embedded inside a shared .note. */
+export async function getShareEmbeddedTableContent(
+  shareToken: string,
+  tableFileId: string,
+  passcode?: string
+): Promise<string> {
+  const base = `/api/share/${encodeURIComponent(shareToken)}/embed/${encodeURIComponent(tableFileId)}`;
+  const url = passcode ? `${base}?key=${encodeURIComponent(passcode)}` : base;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to load embedded table from share");
+  }
+  return res.text();
 }
 
 /**
@@ -307,6 +364,10 @@ export async function updateDocumentMeta(
     pinned?: boolean;
     pinnedAt?: number;
     order?: number;
+    seoEnabled?: boolean;
+    geoEnabled?: boolean;
+    seo?: DocumentSeoMeta | null;
+    geo?: DocumentGeoMeta | null;
   }
 ): Promise<DocumentMeta> {
   const res = await fetchWithAuth(`/api/documents/${encodeURIComponent(docId)}/meta`, {
@@ -513,11 +574,16 @@ export interface ShareJsonResponse {
   updatedAt: number;
   shareExpiresAt: number | null;
   apiCacheVersion: number;
+  tags: string[];
   delivery: "inline" | "download";
   payload: unknown;
   downloadUrl: string | null;
   /** Official preview assets; null when no kit is published for this type. */
   cdn: ShareCdn | null;
+  /** Present only when author enabled SEO and filled values. */
+  seo?: DocumentSeoMeta;
+  /** Present only when author enabled GEO/AEO and filled values. */
+  geo?: DocumentGeoMeta;
 }
 
 /** Absolute or path URL for the public share JSON API. */

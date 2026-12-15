@@ -134,8 +134,13 @@ export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
 
     (async () => {
       try {
-        const blob = await getDocumentContentBlob(tableFileId);
-        const content = await blob.text();
+        let content: string;
+        if (embedCtx.loadEmbeddedTableContent) {
+          content = await embedCtx.loadEmbeddedTableContent(tableFileId);
+        } else {
+          const blob = await getDocumentContentBlob(tableFileId);
+          content = await blob.text();
+        }
         if (cancelled) return;
         setLoadState({
           status: "ready",
@@ -159,7 +164,14 @@ export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
     return () => {
       cancelled = true;
     };
-  }, [canMountLiveTable, tableFileId, cachedName, reloadToken, t]);
+  }, [
+    canMountLiveTable,
+    tableFileId,
+    cachedName,
+    reloadToken,
+    t,
+    embedCtx.loadEmbeddedTableContent,
+  ]);
 
   const nestedEmbedValue = useMemo(
     () => ({

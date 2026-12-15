@@ -9,6 +9,10 @@ import { useResolvedLanguage } from "@/store";
 import { useExtracted } from "@/hooks/use-i18n";
 import { toast } from "sonner";
 import { htmlToMarkdown } from "@/utils/editor/markdown-paste";
+import {
+  dataUrlToFile,
+  uploadMarkdownMedia,
+} from "@/lib/md-media-upload";
 
 interface MarkdownEditorProps {
   initialContent: string;
@@ -193,6 +197,56 @@ export function MarkdownEditor({
         "both",
         "preview",
       ],
+      upload: {
+        accept:
+          "image/*,video/*,.pdf,.zip,.txt,.csv,.json,image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm",
+        multiple: true,
+        max: 100 * 1024 * 1024,
+        filename: (name: string) => name,
+        handler: (files: File[]) => {
+          return (async (): Promise<null> => {
+            try {
+              for (const file of files) {
+                const uploaded = await uploadMarkdownMedia(file);
+                vditorInstance.insertValue(uploaded.markdown);
+              }
+              toast.success(
+                t({
+                  id: "MarkdownMediaUploaded",
+                  message: "Media uploaded to cloud storage",
+                })
+              );
+              return null;
+            } catch (err) {
+              const message =
+                String(err).replace(/^Error:\s*/, "") ||
+                t({
+                  id: "MarkdownMediaUploadFailed",
+                  message: "Failed to upload media",
+                });
+              toast.error(message);
+              // Vditor typings disallow Promise<string|null>; surface error via toast.
+              return null;
+            }
+          })();
+        },
+        handleDataUrl: async (dataUrl: string) => {
+          try {
+            const file = await dataUrlToFile(dataUrl);
+            const uploaded = await uploadMarkdownMedia(file);
+            return uploaded.url;
+          } catch (err) {
+            toast.error(
+              String(err).replace(/^Error:\s*/, "") ||
+                t({
+                  id: "MarkdownMediaUploadFailed",
+                  message: "Failed to upload media",
+                })
+            );
+            throw err;
+          }
+        },
+      },
       preview: {
         theme: {
           current: isDarkMode ? "dark" : "light",
@@ -274,13 +328,13 @@ export function MarkdownEditor({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // 粘贴增强拦截（保留 ChatGPT/Gemini 生成的复杂表单与富文本）
+  // Paste: upload clipboard media to R2 (no base64); keep rich HTML → Markdown conversion.
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLDivElement>) => {
       const clipboardData = e.clipboardData;
       if (!clipboardData || !vditorRef.current || !isVditorReadyRef.current) return;
+      if (readOnly) return;
 
-      // 1. 剪贴板中直接包含二进制截图
       const imageItem = Array.from(clipboardData.items).find((item) =>
         item.type.startsWith("image/")
       );
@@ -288,17 +342,30 @@ export function MarkdownEditor({
         const file = imageItem.getAsFile();
         if (file) {
           e.preventDefault();
-          const reader = new FileReader();
-          reader.onload = () => {
-            const base64Url = reader.result as string;
-            vditorRef.current?.insertValue(`\n![image](${base64Url})\n`);
-          };
-          reader.readAsDataURL(file);
+          void (async () => {
+            try {
+              const uploaded = await uploadMarkdownMedia(file);
+              vditorRef.current?.insertValue(uploaded.markdown);
+              toast.success(
+                t({
+                  id: "MarkdownMediaUploaded",
+                  message: "Media uploaded to cloud storage",
+                })
+              );
+            } catch (err) {
+              toast.error(
+                String(err).replace(/^Error:\s*/, "") ||
+                  t({
+                    id: "MarkdownMediaUploadFailed",
+                    message: "Failed to upload media",
+                  })
+              );
+            }
+          })();
           return;
         }
       }
 
-      // 2. 剪贴板中包含富文本/表单 HTML
       const rawHtml = clipboardData.getData("text/html");
       if (rawHtml && /<(form|input|select|button|table|h[1-6]|ul|ol|img)/i.test(rawHtml)) {
         e.preventDefault();
@@ -314,7 +381,7 @@ export function MarkdownEditor({
         }
       }
     },
-    [t]
+    [t, readOnly]
   );
 
   return (

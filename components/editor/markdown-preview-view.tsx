@@ -178,6 +178,18 @@ export function MarkdownPreviewView({
         },
         after: () => {
           syncDomHeadingIds();
+          // Ensure blog videos from Assets render with controls.
+          containerRef.current
+            ?.querySelectorAll("video")
+            .forEach((video) => {
+              video.setAttribute("controls", "");
+              video.setAttribute("playsinline", "");
+              video.style.maxWidth = "100%";
+              video.style.height = "auto";
+              video.style.borderRadius = "12px";
+              video.style.display = "block";
+              video.style.margin = "0.85em auto";
+            });
         },
       }).then(() => {
         syncDomHeadingIds();

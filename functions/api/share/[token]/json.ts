@@ -8,6 +8,7 @@ import {
   SHARE_API_CORS_HEADERS,
 } from "../../../utils";
 import { resolveShareCdn } from "../../../lib/share-cdn";
+import { buildShareSeoGeoFields } from "../../../lib/document-seo-geo";
 
 const INLINE_TYPES = new Set<DocumentType>(["note", "table", "md", "code"]);
 
@@ -109,6 +110,8 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
     updatedAt: doc.updatedAt,
     shareExpiresAt: doc.shareExpiresAt ?? null,
     apiCacheVersion: cacheVersion,
+    tags: Array.isArray(doc.tags) ? doc.tags : [],
+    ...buildShareSeoGeoFields(doc),
   };
 
   let body: Record<string, unknown>;

@@ -51,11 +51,17 @@ import {
   FileCode2,
   StickyNote,
   Table2,
+  Settings2,
 } from "lucide-react";
 import { useExtracted } from "@/hooks/use-i18n";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { useDocumentLock } from "@/hooks/use-document-lock";
 import { DocumentLockBanner } from "@/components/editor/document-lock-banner";
+import {
+  AdvancedMetaPanel,
+  snapshotFromDoc,
+  type AdvancedMetaSnapshot,
+} from "@/components/editor/advanced-meta-panel";
 
 const NoteEditor = dynamic(
   () => import("@/components/editor/note-editor").then((m) => m.NoteEditor),
@@ -99,6 +105,10 @@ function EditorWorkspace() {
   const [docCategoryId, setDocCategoryId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [advancedMetaOpen, setAdvancedMetaOpen] = useState(false);
+  const [advancedMeta, setAdvancedMeta] = useState<AdvancedMetaSnapshot>(() =>
+    snapshotFromDoc(null)
+  );
 
   // 独占锁控制 Hook
   const {
@@ -579,6 +589,7 @@ function EditorWorkspace() {
           setDocTitle(name);
           setDocType(type);
           setDocCategoryId(currentMeta?.categoryId ?? null);
+          setAdvancedMeta(snapshotFromDoc(currentMeta || null));
 
           // 如果是旧版 .doc 文档，提醒用户将自动升级为现代 .docx 格式
           if (type === "doc" || name.toLowerCase().endsWith(".doc")) {
@@ -798,6 +809,24 @@ function EditorWorkspace() {
             />
           )}
 
+          {docId && (
+            <button
+              type="button"
+              onClick={() => setAdvancedMetaOpen(true)}
+              disabled={isReadOnlyMode}
+              className="flex items-center gap-1 px-2.5 py-1.5 border border-border text-xs text-foreground font-medium rounded-lg hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
+              title={t({
+                id: "AdvancedMetaTitle",
+                message: "Advanced metadata",
+              })}
+            >
+              <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
+              <span className="hidden lg:inline">
+                {t({ id: "AdvancedMetaShort", message: "Meta" })}
+              </span>
+            </button>
+          )}
+
           <button
             onClick={handleTriggerSave}
             disabled={isSaving || isReadOnlyMode}
@@ -959,6 +988,15 @@ function EditorWorkspace() {
       )}
 
       {/* 首次保存归档选择弹窗 (已抽取为独立子组件) */}
+      <AdvancedMetaPanel
+        open={advancedMetaOpen}
+        onOpenChange={setAdvancedMetaOpen}
+        docId={docId}
+        disabled={isReadOnlyMode}
+        initial={advancedMeta}
+        onSaved={(doc) => setAdvancedMeta(snapshotFromDoc(doc))}
+      />
+
       <FirstSaveModal
         open={saveModalOpen}
         isSaving={isSaving}

@@ -223,6 +223,29 @@
     return items;
   }
 
+  function rewriteMediaUrls(root, origin) {
+    if (!root || !origin) return;
+    var nodes = root.querySelectorAll("img[src], video[src], audio[src], a[href], source[src]");
+    for (var i = 0; i < nodes.length; i += 1) {
+      var el = nodes[i];
+      var attr = el.hasAttribute("href") ? "href" : "src";
+      var value = el.getAttribute(attr) || "";
+      if (value.charAt(0) === "/") {
+        el.setAttribute(attr, origin.replace(/\/$/, "") + value);
+      }
+    }
+    var videos = root.querySelectorAll("video");
+    for (var v = 0; v < videos.length; v += 1) {
+      videos[v].setAttribute("controls", "");
+      videos[v].setAttribute("playsinline", "");
+      videos[v].style.maxWidth = "100%";
+      videos[v].style.height = "auto";
+      videos[v].style.borderRadius = "12px";
+      videos[v].style.display = "block";
+      videos[v].style.margin = "0.85em auto";
+    }
+  }
+
   var mountSeq = 0;
 
   function mountMarkdown(container, data, options) {
@@ -351,12 +374,14 @@
             tocItems = syncDomHeadingIds(previewEl, idPrefix, tocItems);
             activeId = tocItems[0] ? tocItems[0].id : "";
             refreshTocUi();
+            rewriteMediaUrls(previewEl, assetOrigin);
           },
         }).then(function () {
           if (disposed) return;
           tocItems = syncDomHeadingIds(previewEl, idPrefix, tocItems);
           activeId = tocItems[0] ? tocItems[0].id : "";
           refreshTocUi();
+          rewriteMediaUrls(previewEl, assetOrigin);
         });
       })
       .catch(function (err) {

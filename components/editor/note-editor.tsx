@@ -13,7 +13,7 @@ import {
 import { BlockNoteView } from "@blocknote/mantine";
 import { MantineProvider } from "@mantine/core";
 import { useTheme } from "next-themes";
-import { FileDown, Table2 } from "lucide-react";
+import { Columns2, FileDown, Info, Link2, Table2 } from "lucide-react";
 import { toast } from "sonner";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";
@@ -39,6 +39,8 @@ interface NoteEditorProps {
    * Defaults to parent context (false inside embedded table row notes).
    */
   allowEmbeddedTables?: boolean;
+  /** Anonymous share preview: load embedded .table without auth. */
+  loadEmbeddedTableContent?: (tableFileId: string) => Promise<string>;
   onChange?: (content: string) => void;
   onSave?: () => void;
 }
@@ -53,6 +55,7 @@ export function NoteEditor({
   fileName,
   defaultCategoryId = null,
   allowEmbeddedTables,
+  loadEmbeddedTableContent,
   onChange,
   onSave,
 }: NoteEditorProps) {
@@ -84,7 +87,10 @@ export function NoteEditor({
       } catch (err) {
         toast.error(
           String(err).replace(/^Error:\s*/, "") ||
-            t({ id: "NoteImageUploadFailed", message: "Failed to upload image" })
+            t({
+              id: "NoteMediaUploadFailed",
+              message: "Failed to upload media",
+            })
         );
         throw err;
       }
@@ -112,34 +118,93 @@ export function NoteEditor({
   const getSlashMenuItems = useCallback(
     async (query: string) => {
       const defaults = getDefaultReactSlashMenuItems(editor);
-      if (!allowEmbedsRef.current) {
-        return filterSuggestionItems(defaults, query);
-      }
 
-      const embedTableItem = {
-        title: t({
-          id: "EmbeddedTableSlashTitle",
-          message: "Embed Data Table",
-        }),
+      const calloutItem = {
+        title: t({ id: "CalloutSlashTitle", message: "Callout" }),
         subtext: t({
-          id: "EmbeddedTableSlashSubtext",
-          message: "Link an existing .table file and edit it inline",
+          id: "CalloutSlashSubtext",
+          message: "Highlighted tip, warning, or info box",
         }),
-        aliases: ["table", "datatable", "embedtable", "systemtable", ".table"],
-        group: t({ id: "EmbeddedTableSlashGroup", message: "Embed" }),
-        icon: <Table2 size={18} />,
+        aliases: ["callout", "alert", "tip", "warning", "info", "highlight"],
+        group: t({ id: "CalloutSlashGroup", message: "Blocks" }),
+        icon: <Info size={18} />,
         onItemClick: () => {
           insertOrUpdateBlockForSlashMenu(editor, {
-            type: "embeddedTable",
+            type: "callout",
+            props: { calloutType: "info" },
+          });
+        },
+      };
+
+      const bookmarkItem = {
+        title: t({ id: "BookmarkSlashTitle", message: "Bookmark" }),
+        subtext: t({
+          id: "BookmarkSlashSubtext",
+          message: "Link card with title and cover image",
+        }),
+        aliases: ["bookmark", "link", "url", "unfurl", "embedlink"],
+        group: t({ id: "CalloutSlashGroup", message: "Blocks" }),
+        icon: <Link2 size={18} />,
+        onItemClick: () => {
+          insertOrUpdateBlockForSlashMenu(editor, {
+            type: "bookmark",
             props: {
-              tableFileId: "",
-              tableName: "",
+              url: "",
+              title: "",
+              description: "",
+              image: "",
+              favicon: "",
+              siteName: "",
             },
           });
         },
       };
 
-      return filterSuggestionItems([...defaults, embedTableItem], query);
+      const columnsItem = {
+        title: t({ id: "ColumnsSlashTitle", message: "Columns" }),
+        subtext: t({
+          id: "ColumnsSlashSubtext",
+          message: "Side-by-side layout for product details",
+        }),
+        aliases: ["columns", "column", "layout", "multirow", "split"],
+        group: t({ id: "CalloutSlashGroup", message: "Blocks" }),
+        icon: <Columns2 size={18} />,
+        onItemClick: () => {
+          insertOrUpdateBlockForSlashMenu(editor, {
+            type: "columns",
+            props: { count: "2", col0: "", col1: "", col2: "" },
+          });
+        },
+      };
+
+      const extras = [calloutItem, bookmarkItem, columnsItem];
+
+      if (allowEmbedsRef.current) {
+        extras.push({
+          title: t({
+            id: "EmbeddedTableSlashTitle",
+            message: "Embed Data Table",
+          }),
+          subtext: t({
+            id: "EmbeddedTableSlashSubtext",
+            message: "Link an existing .table file and edit it inline",
+          }),
+          aliases: ["table", "datatable", "embedtable", "systemtable", ".table"],
+          group: t({ id: "EmbeddedTableSlashGroup", message: "Embed" }),
+          icon: <Table2 size={18} />,
+          onItemClick: () => {
+            insertOrUpdateBlockForSlashMenu(editor, {
+              type: "embeddedTable",
+              props: {
+                tableFileId: "",
+                tableName: "",
+              },
+            });
+          },
+        } as typeof calloutItem);
+      }
+
+      return filterSuggestionItems([...defaults, ...extras], query);
     },
     [editor, t]
   );
@@ -182,6 +247,8 @@ export function NoteEditor({
       // Preserve ancestor chain / depth from parent (e.g. inside an embedded table).
       ancestorTableIds: parentEmbed.ancestorTableIds,
       embedDepth: parentEmbed.embedDepth,
+      loadEmbeddedTableContent:
+        loadEmbeddedTableContent ?? parentEmbed.loadEmbeddedTableContent,
     }),
     [
       readOnly,
@@ -189,6 +256,8 @@ export function NoteEditor({
       resolvedAllowEmbeds,
       parentEmbed.ancestorTableIds,
       parentEmbed.embedDepth,
+      parentEmbed.loadEmbeddedTableContent,
+      loadEmbeddedTableContent,
     ]
   );
 

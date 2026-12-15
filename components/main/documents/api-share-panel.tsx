@@ -295,7 +295,7 @@ export function ApiSharePanel({
             {t({
               id: "ApiShareSchemaHint",
               message:
-                "Response uses schemaVersion wrapping. note/table/md/code return inline payload; other types return downloadUrl only. md/note/table also return cdn.css/scripts for the official share-render kit (optional self-render).",
+                "Response includes tags and schemaVersion wrapping. note/table/md/code return inline payload; other types return downloadUrl only. md/note/table also return cdn.css/scripts. Optional seo/geo appear only when enabled in Advanced metadata.",
             })}
           </p>
 

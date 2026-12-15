@@ -8,8 +8,7 @@ import {
   getMimeType,
 } from "../../utils";
 
-const MAX_ASSET_BYTES = 10 * 1024 * 1024; // 10 MB
-const ALLOWED_EXT = new Set([
+const IMAGE_EXT = new Set([
   "jpg",
   "jpeg",
   "png",
@@ -19,10 +18,29 @@ const ALLOWED_EXT = new Set([
   "svg",
   "bmp",
 ]);
+const VIDEO_EXT = new Set(["mp4", "webm", "ogg", "mov", "m4v"]);
+const FILE_EXT = new Set(["pdf", "zip", "txt", "csv", "json"]);
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+function classifyExt(ext: string): "image" | "video" | "file" | null {
+  if (IMAGE_EXT.has(ext)) return "image";
+  if (VIDEO_EXT.has(ext)) return "video";
+  if (FILE_EXT.has(ext)) return "file";
+  return null;
+}
+
+function maxBytesFor(kind: "image" | "video" | "file"): number {
+  if (kind === "video") return MAX_VIDEO_BYTES;
+  if (kind === "file") return MAX_FILE_BYTES;
+  return MAX_IMAGE_BYTES;
+}
 
 /**
- * Upload a note/editor asset to R2 (POST multipart: file).
- * Returns a stable URL under /api/assets/:id for BlockNote image blocks.
+ * Upload an editor asset to R2 (POST multipart: file).
+ * Supports images, videos, and common file attachments for Smart Notes / Markdown.
  */
 export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context;
@@ -35,7 +53,10 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const { getEnterpriseSession } = await import("../../lib/rbac");
     const session = await getEnterpriseSession(request, env);
     if (!session) {
-      return errorResponse("Unauthorized, please sign in to your enterprise account", 401);
+      return errorResponse(
+        "Unauthorized, please sign in to your enterprise account",
+        401
+      );
     }
   }
 
@@ -54,11 +75,12 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const originalName =
       (file as File).name ||
       ((formData.get("name") as string) || "").trim() ||
-      "image.png";
+      "upload.bin";
     const ext = (originalName.split(".").pop() || "").toLowerCase();
-    if (!ALLOWED_EXT.has(ext)) {
+    const kind = classifyExt(ext);
+    if (!kind) {
       return errorResponse(
-        "Unsupported image type. Allowed: jpg, jpeg, png, gif, webp, avif, svg, bmp",
+        "Unsupported file type. Allowed: images, mp4/webm/ogg/mov, pdf/zip/txt/csv/json",
         400
       );
     }
@@ -67,24 +89,29 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     if (arrayBuffer.byteLength === 0) {
       return errorResponse("Empty file", 400);
     }
-    if (arrayBuffer.byteLength > MAX_ASSET_BYTES) {
-      return errorResponse("Image exceeds the 10 MB upload limit", 413);
+    const limit = maxBytesFor(kind);
+    if (arrayBuffer.byteLength > limit) {
+      const mb = Math.round(limit / (1024 * 1024));
+      return errorResponse(`File exceeds the ${mb} MB upload limit`, 413);
     }
 
     const assetId = generateId().replace(/-/g, "");
     const r2Key = `assets/${assetId}.${ext}`;
     const contentType = (file as File).type || getMimeType(originalName);
+    const origin = new URL(request.url).origin;
 
     await bucket.put(r2Key, arrayBuffer, {
       httpMetadata: { contentType },
       customMetadata: {
         assetId,
         fileName: encodeURIComponent(originalName),
+        kind,
         uploadedAt: String(Date.now()),
       },
     });
 
-    const url = `/api/assets/${assetId}`;
+    // Absolute URL so API-share / CDN consumers can load media cross-origin.
+    const url = `${origin}/api/assets/${assetId}`;
     return jsonResponse({
       success: true,
       id: assetId,
@@ -92,6 +119,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       name: originalName,
       size: arrayBuffer.byteLength,
       contentType,
+      kind,
     });
   } catch (err) {
     return errorResponse("Failed to upload asset: " + String(err), 500);

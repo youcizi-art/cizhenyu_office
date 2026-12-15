@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useCallback } from "react";
 import dynamic from "next/dynamic";
 import {
   Download,
@@ -12,6 +12,7 @@ import {
 import { useExtracted } from "@/hooks/use-i18n";
 import { formatRelativeTime } from "@/utils/recent-files";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { getShareEmbeddedTableContent } from "@/lib/api";
 
 const NoteEditor = dynamic(
   () =>
@@ -32,6 +33,9 @@ interface NotePreviewViewProps {
   docSize: number;
   updatedAt: number;
   onDownload: () => void;
+  /** When set, embedded tables load via the public share embed API. */
+  shareToken?: string;
+  sharePasscode?: string;
 }
 
 /**
@@ -43,6 +47,8 @@ export function NotePreviewView({
   docSize,
   updatedAt,
   onDownload,
+  shareToken,
+  sharePasscode,
 }: NotePreviewViewProps) {
   const t = useExtracted();
   const sizeLabel =
@@ -51,6 +57,20 @@ export function NotePreviewView({
       : docSize >= 1024
         ? `${(docSize / 1024).toFixed(1)} KB`
         : `${docSize} B`;
+
+  const loadEmbeddedTableContent = useCallback(
+    async (tableFileId: string) => {
+      if (!shareToken) {
+        throw new Error("Share token missing for embedded table");
+      }
+      return getShareEmbeddedTableContent(
+        shareToken,
+        tableFileId,
+        sharePasscode
+      );
+    },
+    [shareToken, sharePasscode]
+  );
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -95,7 +115,14 @@ export function NotePreviewView({
       </header>
 
       <main className="flex-1 min-h-0">
-        <NoteEditor initialContent={content} fileName={docName} readOnly />
+        <NoteEditor
+          initialContent={content}
+          fileName={docName}
+          readOnly
+          loadEmbeddedTableContent={
+            shareToken ? loadEmbeddedTableContent : undefined
+          }
+        />
       </main>
     </div>
   );

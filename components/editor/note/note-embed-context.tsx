@@ -18,6 +18,11 @@ export interface NoteEmbedContextValue {
   ancestorTableIds: readonly string[];
   /** Current embed nesting depth (0 = top-level note). */
   embedDepth: number;
+  /**
+   * Optional loader for anonymous share preview.
+   * When set, embedded tables use this instead of authenticated document APIs.
+   */
+  loadEmbeddedTableContent?: (tableFileId: string) => Promise<string>;
 }
 
 const DEFAULT_NOTE_EMBED_CONTEXT: NoteEmbedContextValue = {
@@ -26,6 +31,7 @@ const DEFAULT_NOTE_EMBED_CONTEXT: NoteEmbedContextValue = {
   allowEmbeddedTables: true,
   ancestorTableIds: [],
   embedDepth: 0,
+  loadEmbeddedTableContent: undefined,
 };
 
 const NoteEmbedContext = createContext<NoteEmbedContextValue>(
@@ -51,6 +57,10 @@ export function NoteEmbedProvider({
         value.allowEmbeddedTables ?? parent.allowEmbeddedTables,
       ancestorTableIds: value.ancestorTableIds ?? parent.ancestorTableIds,
       embedDepth: value.embedDepth ?? parent.embedDepth,
+      loadEmbeddedTableContent:
+        value.loadEmbeddedTableContent !== undefined
+          ? value.loadEmbeddedTableContent
+          : parent.loadEmbeddedTableContent,
     }),
     [parent, value]
   );

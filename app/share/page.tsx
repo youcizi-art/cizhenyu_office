@@ -340,6 +340,8 @@ function ShareDownloadContent() {
           docSize={docInfo.size}
           updatedAt={docInfo.updatedAt}
           onDownload={() => handleDownload()}
+          shareToken={token}
+          sharePasscode={verifiedKey || undefined}
         />
         <ShareCountdownBadge
           expiresAt={docInfo.shareExpiresAt}

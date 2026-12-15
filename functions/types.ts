@@ -105,6 +105,21 @@ export interface DocumentMeta {
   pinnedAt?: number;
   tags?: string[];
   order?: number;
+  /** When true, API share may include sanitized `seo`. */
+  seoEnabled?: boolean;
+  /** When true, API share may include sanitized `geo` (AEO). */
+  geoEnabled?: boolean;
+  seo?: {
+    title?: string;
+    description?: string;
+    ogImage?: string;
+    canonical?: string;
+  };
+  geo?: {
+    summary?: string;
+    entity?: string;
+    faq?: Array<{ question: string; answer: string }>;
+  };
 }
 
 export interface PaginationInfo {

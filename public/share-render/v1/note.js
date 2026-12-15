@@ -16,6 +16,34 @@
       .replace(/'/g, "&#39;");
   }
 
+  function resolveAssetOrigin() {
+    var scripts = document.getElementsByTagName("script");
+    for (var i = scripts.length - 1; i >= 0; i -= 1) {
+      var src = scripts[i].src || "";
+      if (src.indexOf("/share-render/") !== -1) {
+        try {
+          return new URL(src).origin;
+        } catch (_e) {
+          /* ignore */
+        }
+      }
+    }
+    return global.location ? global.location.origin : "";
+  }
+
+  function resolveMediaUrl(url) {
+    if (!url) return "";
+    if (/^https?:\/\//i.test(url) || url.indexOf("data:") === 0) return url;
+    if (url.charAt(0) === "/") {
+      try {
+        return new URL(url, resolveAssetOrigin() || global.location.origin).href;
+      } catch (_e) {
+        return url;
+      }
+    }
+    return url;
+  }
+
   function resolveTheme(theme) {
     if (theme === "light" || theme === "dark") return theme;
     if (
@@ -168,6 +196,17 @@
         continue;
       }
 
+      if (type === "toggleListItem") {
+        html +=
+          '<details class="cz-share-note__toggle" open><summary>' +
+          renderInline(blocks[i].content) +
+          "</summary>" +
+          renderChildren(blocks[i].children) +
+          "</details>";
+        i += 1;
+        continue;
+      }
+
       html += renderOneBlock(block);
       i += 1;
     }
@@ -189,13 +228,86 @@
     if (type === "heading") {
       var level = parseInt(props.level, 10);
       if (!(level >= 1 && level <= 6)) level = 2;
-      return "<h" + level + ">" + contentHtml + "</h" + level + ">" + kids;
+      var heading =
+        "<h" + level + ">" + contentHtml + "</h" + level + ">" + kids;
+      if (props.isToggleable) {
+        return (
+          '<details class="cz-share-note__toggle" open><summary>' +
+          contentHtml +
+          "</summary>" +
+          kids +
+          "</details>"
+        );
+      }
+      return heading;
     }
     if (type === "paragraph") {
       return "<p>" + contentHtml + "</p>" + kids;
     }
     if (type === "quote") {
       return "<blockquote>" + contentHtml + kids + "</blockquote>";
+    }
+    if (type === "callout") {
+      var calloutType = escapeHtml(props.calloutType || "info");
+      return (
+        '<div class="cz-share-note__callout" data-callout-type="' +
+        calloutType +
+        '">' +
+        contentHtml +
+        kids +
+        "</div>"
+      );
+    }
+    if (type === "bookmark") {
+      var bUrl = escapeHtml(resolveMediaUrl(props.url || ""));
+      var bTitle = escapeHtml(props.title || props.url || "Bookmark");
+      var bDesc = escapeHtml(props.description || "");
+      var bImage = escapeHtml(resolveMediaUrl(props.image || ""));
+      var bFav = escapeHtml(resolveMediaUrl(props.favicon || ""));
+      var bSite = escapeHtml(props.siteName || "");
+      if (!bUrl) {
+        return '<div class="cz-share-note__embed">Bookmark</div>';
+      }
+      return (
+        '<a class="cz-share-note__bookmark" href="' +
+        bUrl +
+        '" target="_blank" rel="noopener noreferrer">' +
+        (bImage
+          ? '<img class="cz-share-note__bookmark-image" src="' +
+            bImage +
+            '" alt="" loading="lazy" />'
+          : "") +
+        '<div class="cz-share-note__bookmark-body"><div class="cz-share-note__bookmark-title">' +
+        bTitle +
+        "</div>" +
+        (bDesc
+          ? '<div class="cz-share-note__bookmark-desc">' + bDesc + "</div>"
+          : "") +
+        '<div class="cz-share-note__bookmark-meta">' +
+        (bFav
+          ? '<img src="' + bFav + '" alt="" />'
+          : "") +
+        "<span>" +
+        (bSite || bUrl) +
+        "</span></div></div></a>"
+      );
+    }
+    if (type === "columns") {
+      var count = props.count === "3" ? 3 : 2;
+      var colsHtml = "";
+      for (var ci = 0; ci < count; ci += 1) {
+        var colKey = "col" + ci;
+        var colText = escapeHtml(props[colKey] || "").replace(/\n/g, "<br />");
+        colsHtml +=
+          '<div class="cz-share-note__column">' + colText + "</div>";
+      }
+      return (
+        '<div class="cz-share-note__columns" data-count="' +
+        count +
+        '">' +
+        colsHtml +
+        "</div>"
+      );
     }
     if (type === "codeBlock") {
       var code =
@@ -205,10 +317,50 @@
       return "<pre><code>" + code + "</code></pre>" + kids;
     }
     if (type === "image") {
-      var src = escapeHtml(props.url || props.src || "");
+      var src = escapeHtml(resolveMediaUrl(props.url || props.src || ""));
       var alt = escapeHtml(props.name || props.caption || "image");
       if (!src) return kids;
-      return '<img src="' + src + '" alt="' + alt + '" loading="lazy" />' + kids;
+      return (
+        '<figure class="cz-share-note__media"><img src="' +
+        src +
+        '" alt="' +
+        alt +
+        '" loading="lazy" /></figure>' +
+        kids
+      );
+    }
+    if (type === "video") {
+      var vsrc = escapeHtml(resolveMediaUrl(props.url || props.src || ""));
+      if (!vsrc) return kids;
+      return (
+        '<figure class="cz-share-note__media"><video src="' +
+        vsrc +
+        '" controls playsinline preload="metadata"></video></figure>' +
+        kids
+      );
+    }
+    if (type === "audio") {
+      var asrc = escapeHtml(resolveMediaUrl(props.url || props.src || ""));
+      if (!asrc) return kids;
+      return (
+        '<figure class="cz-share-note__media"><audio src="' +
+        asrc +
+        '" controls preload="metadata"></audio></figure>' +
+        kids
+      );
+    }
+    if (type === "file") {
+      var fsrc = escapeHtml(resolveMediaUrl(props.url || props.src || ""));
+      var fname = escapeHtml(props.name || "Download file");
+      if (!fsrc) return kids;
+      return (
+        '<p class="cz-share-note__file"><a href="' +
+        fsrc +
+        '" target="_blank" rel="noopener noreferrer">' +
+        fname +
+        "</a></p>" +
+        kids
+      );
     }
     if (type === "divider" || type === "horizontalRule") {
       return "<hr />";
@@ -220,8 +372,8 @@
         '<div class="cz-share-note__embed"><strong>' +
         name +
         "</strong>" +
-        (id ? '<div>ID: ' + id + "</div>" : "") +
-        "<div>Embedded table preview is available via the table share-render kit.</div></div>"
+        (id ? "<div>ID: " + id + "</div>" : "") +
+        "<div>Embedded table — use the official table share-render kit or the share page preview.</div></div>"
       );
     }
     if (type === "table") {
