@@ -9,7 +9,6 @@ import {
   AlertCircle,
   Clock,
   HardDrive,
-  Edit,
   KeyRound,
   ShieldCheck,
   Eye,
@@ -21,7 +20,6 @@ import {
   getShareInfo,
   getShareDownloadUrl,
   getShareContent,
-  checkAuth,
   DocumentType,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -58,7 +56,6 @@ function ShareDownloadContent() {
   const [passcode, setPasscode] = useState<string>(initialKey);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [passcodeError, setPasscodeError] = useState<string>("");
-  const [isAdmin, setIsAdmin] = useState(false);
 
   // 在线展示内容状态
   const [markdownContent, setMarkdownContent] = useState<string | null>(null);
@@ -134,8 +131,6 @@ function ShareDownloadContent() {
           }
         }
 
-        const authRes = await checkAuth();
-        setIsAdmin(authRes.authenticated);
       } catch (err) {
         const errMsg = String(err).replace("Error: ", "");
         const isExpiredMsg = errMsg.toLowerCase().includes("expired") || errMsg.includes("410");
@@ -564,19 +559,6 @@ function ShareDownloadContent() {
             >
               <Download className="w-4 h-4" />
               {t({ id: "DownloadFileNow", message: "Download Document Now" })}
-            </button>
-          </div>
-        )}
-
-        {isAdmin && (
-          <div className="mt-3">
-            <button
-              type="button"
-              onClick={() => router.push("/documents")}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
-            >
-              <Edit className="w-3.5 h-3.5 text-primary" />
-              {t({ id: "AdminEnterWorkspace", message: "Admin: Enter Workspace" })}
             </button>
           </div>
         )}
