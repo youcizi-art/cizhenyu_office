@@ -295,9 +295,21 @@ export function ApiSharePanel({
             {t({
               id: "ApiShareSchemaHint",
               message:
-                "Response uses schemaVersion wrapping. note/table/md/code return inline payload; other types return downloadUrl only.",
+                "Response uses schemaVersion wrapping. note/table/md/code return inline payload; other types return downloadUrl only. md/note/table also return cdn.css/scripts for the official share-render kit (optional self-render).",
             })}
           </p>
+
+          {(doc.type === "md" ||
+            doc.type === "note" ||
+            doc.type === "table") && (
+            <p className="text-[10px] text-sky-800 dark:text-sky-300 leading-relaxed bg-sky-500/10 rounded-lg px-2.5 py-2">
+              {t({
+                id: "ApiShareCdnPreviewHint",
+                message:
+                  "This file type includes an official cdn field (css/scripts + CizhenyuShareRender.mount). Load those assets for near–preview-share rendering, or render the payload yourself.",
+              })}
+            </p>
+          )}
         </div>
       )}
     </div>

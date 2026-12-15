@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CIZHENYU share-render note example</title>
+    <link rel="stylesheet" href="/share-render/v1/note.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0b1220;
+      }
+      #root {
+        height: 100%;
+      }
+      #boot {
+        color: #94a3b8;
+        font: 14px/1.5 system-ui, sans-serif;
+        padding: 24px;
+      }
+      code {
+        color: #e2e8f0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="boot">
+        Open with
+        <code>?apiUrl=https://your-host/api/share/TOKEN/json</code>
+        (optional <code>&amp;key=PASSCODE</code>).
+      </div>
+    </div>
+    <script src="/share-render/v1/note.js"></script>
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var apiUrl = params.get("apiUrl");
+        var shareKey = params.get("key") || undefined;
+        var root = document.getElementById("root");
+        if (!apiUrl) return;
+        root.innerHTML = "";
+        CizhenyuShareRender.mount(root, {
+          apiUrl: apiUrl,
+          shareKey: shareKey,
+          theme: "dark",
+          onError: function (err) {
+            root.textContent = err && err.message ? err.message : String(err);
+          },
+        });
+      })();
+    </script>
+  </body>
+</html>

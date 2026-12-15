@@ -1,0 +1,215 @@
+/* Official smart-note share-render shell (pairs with note.js) */
+.cz-share-note {
+  --cz-bg: #ffffff;
+  --cz-fg: #0f172a;
+  --cz-muted: #64748b;
+  --cz-border: #e2e8f0;
+  --cz-card: #f8fafc;
+  --cz-primary: #7c3aed;
+  --cz-primary-fg: #ffffff;
+  --cz-accent-soft: rgba(124, 58, 237, 0.1);
+  --cz-code-bg: #f1f5f9;
+  box-sizing: border-box;
+  color: var(--cz-fg);
+  background: var(--cz-bg);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cz-share-note *,
+.cz-share-note *::before,
+.cz-share-note *::after {
+  box-sizing: border-box;
+}
+
+.cz-share-note[data-theme="dark"] {
+  --cz-bg: #0b1220;
+  --cz-fg: #e2e8f0;
+  --cz-muted: #94a3b8;
+  --cz-border: #1e293b;
+  --cz-card: #111827;
+  --cz-primary: #a78bfa;
+  --cz-primary-fg: #1e1b4b;
+  --cz-accent-soft: rgba(167, 139, 250, 0.14);
+  --cz-code-bg: #1e293b;
+}
+
+.cz-share-note__header {
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--cz-border);
+  background: color-mix(in srgb, var(--cz-bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.cz-share-note__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-share-note__meta {
+  font-size: 10px;
+  color: var(--cz-muted);
+  margin-top: 2px;
+}
+
+.cz-share-note__main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 28px 20px 48px;
+}
+
+.cz-share-note__article {
+  max-width: 42rem;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.cz-share-note__article h1,
+.cz-share-note__article h2,
+.cz-share-note__article h3 {
+  margin: 1.25em 0 0.5em;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.cz-share-note__article h1 {
+  font-size: 1.75rem;
+}
+.cz-share-note__article h2 {
+  font-size: 1.35rem;
+}
+.cz-share-note__article h3 {
+  font-size: 1.15rem;
+}
+
+.cz-share-note__article p {
+  margin: 0.55em 0;
+}
+
+.cz-share-note__article ul,
+.cz-share-note__article ol {
+  margin: 0.55em 0;
+  padding-left: 1.35rem;
+}
+
+.cz-share-note__article li {
+  margin: 0.2em 0;
+}
+
+.cz-share-note__article blockquote {
+  margin: 0.75em 0;
+  padding: 0.35em 0 0.35em 0.9em;
+  border-left: 3px solid var(--cz-primary);
+  color: var(--cz-muted);
+}
+
+.cz-share-note__article pre {
+  margin: 0.75em 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cz-code-bg);
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cz-share-note__article code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+.cz-share-note__article :not(pre) > code {
+  background: var(--cz-code-bg);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.cz-share-note__article img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  display: block;
+  margin: 0.75em 0;
+}
+
+.cz-share-note__article a {
+  color: var(--cz-primary);
+}
+
+.cz-share-note__article hr {
+  border: 0;
+  border-top: 1px solid var(--cz-border);
+  margin: 1.5em 0;
+}
+
+.cz-share-note__check {
+  list-style: none;
+  margin-left: -0.35rem;
+}
+
+.cz-share-note__check input {
+  margin-right: 0.45rem;
+  vertical-align: middle;
+}
+
+.cz-share-note__embed {
+  margin: 0.85em 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--cz-border);
+  border-radius: 12px;
+  background: var(--cz-card);
+  color: var(--cz-muted);
+  font-size: 13px;
+}
+
+.cz-share-note__embed strong {
+  color: var(--cz-fg);
+}
+
+.cz-share-note__table-wrap {
+  overflow: auto;
+  margin: 0.85em 0;
+  border: 1px solid var(--cz-border);
+  border-radius: 10px;
+}
+
+.cz-share-note__table-wrap table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+.cz-share-note__table-wrap th,
+.cz-share-note__table-wrap td {
+  border: 1px solid var(--cz-border);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.cz-share-note__table-wrap th {
+  background: var(--cz-card);
+  font-weight: 600;
+}
+
+.cz-share-note__error {
+  padding: 24px;
+  color: #b91c1c;
+  font-size: 13px;
+}

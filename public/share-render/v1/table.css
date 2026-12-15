@@ -1,0 +1,310 @@
+/* Official data-table share-render shell (pairs with table.js) */
+.cz-share-table {
+  --cz-bg: #ffffff;
+  --cz-fg: #0f172a;
+  --cz-muted: #64748b;
+  --cz-border: #e2e8f0;
+  --cz-card: #f8fafc;
+  --cz-primary: #0f766e;
+  --cz-primary-fg: #ffffff;
+  --cz-accent-soft: rgba(15, 118, 110, 0.1);
+  --cz-gray: #94a3b8;
+  --cz-blue: #3b82f6;
+  --cz-green: #22c55e;
+  --cz-amber: #f59e0b;
+  --cz-red: #ef4444;
+  --cz-violet: #8b5cf6;
+  box-sizing: border-box;
+  color: var(--cz-fg);
+  background: var(--cz-bg);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cz-share-table *,
+.cz-share-table *::before,
+.cz-share-table *::after {
+  box-sizing: border-box;
+}
+
+.cz-share-table[data-theme="dark"] {
+  --cz-bg: #0b1220;
+  --cz-fg: #e2e8f0;
+  --cz-muted: #94a3b8;
+  --cz-border: #1e293b;
+  --cz-card: #111827;
+  --cz-primary: #2dd4bf;
+  --cz-primary-fg: #042f2e;
+  --cz-accent-soft: rgba(45, 212, 191, 0.12);
+}
+
+.cz-share-table__header {
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--cz-border);
+  background: color-mix(in srgb, var(--cz-bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.cz-share-table__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-share-table__meta {
+  font-size: 10px;
+  color: var(--cz-muted);
+  margin-top: 2px;
+}
+
+.cz-share-table__toolbar {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cz-share-table__btn {
+  appearance: none;
+  border: 1px solid var(--cz-border);
+  background: var(--cz-card);
+  color: var(--cz-fg);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cz-share-table__btn.is-active {
+  background: var(--cz-accent-soft);
+  border-color: transparent;
+  color: var(--cz-primary);
+  font-weight: 600;
+}
+
+.cz-share-table__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+.cz-share-table__grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  border: 1px solid var(--cz-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--cz-bg);
+}
+
+.cz-share-table__grid th,
+.cz-share-table__grid td {
+  border-bottom: 1px solid var(--cz-border);
+  border-right: 1px solid var(--cz-border);
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.cz-share-table__grid th:last-child,
+.cz-share-table__grid td:last-child {
+  border-right: 0;
+}
+
+.cz-share-table__grid tr:last-child td {
+  border-bottom: 0;
+}
+
+.cz-share-table__grid th {
+  background: var(--cz-card);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.cz-share-table__grid tbody tr {
+  cursor: pointer;
+}
+
+.cz-share-table__grid tbody tr:hover {
+  background: var(--cz-accent-soft);
+}
+
+.cz-share-table__badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--cz-gray) 18%, transparent);
+  color: var(--cz-fg);
+}
+
+.cz-share-table__badge[data-color="blue"] {
+  background: color-mix(in srgb, var(--cz-blue) 18%, transparent);
+  color: var(--cz-blue);
+}
+.cz-share-table__badge[data-color="green"] {
+  background: color-mix(in srgb, var(--cz-green) 18%, transparent);
+  color: var(--cz-green);
+}
+.cz-share-table__badge[data-color="amber"] {
+  background: color-mix(in srgb, var(--cz-amber) 18%, transparent);
+  color: var(--cz-amber);
+}
+.cz-share-table__badge[data-color="red"] {
+  background: color-mix(in srgb, var(--cz-red) 18%, transparent);
+  color: var(--cz-red);
+}
+.cz-share-table__badge[data-color="violet"] {
+  background: color-mix(in srgb, var(--cz-violet) 18%, transparent);
+  color: var(--cz-violet);
+}
+.cz-share-table__badge[data-color="gray"] {
+  background: color-mix(in srgb, var(--cz-gray) 18%, transparent);
+  color: var(--cz-muted);
+}
+
+.cz-share-table__board {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 100%;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.cz-share-table__lane {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--cz-card);
+  border: 1px solid var(--cz-border);
+  border-radius: 12px;
+  padding: 10px;
+  min-height: 180px;
+}
+
+.cz-share-table__lane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cz-share-table__card {
+  background: var(--cz-bg);
+  border: 1px solid var(--cz-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.cz-share-table__card:hover {
+  border-color: color-mix(in srgb, var(--cz-primary) 45%, var(--cz-border));
+}
+
+.cz-share-table__card-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.cz-share-table__card-meta {
+  color: var(--cz-muted);
+  font-size: 11px;
+}
+
+.cz-share-table__drawer-backdrop {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 20;
+}
+
+.cz-share-table__drawer {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(28rem, 92vw);
+  background: var(--cz-bg);
+  border-left: 1px solid var(--cz-border);
+  z-index: 21;
+  flex-direction: column;
+}
+
+.cz-share-table.is-detail-open {
+  position: relative;
+}
+
+.cz-share-table.is-detail-open .cz-share-table__drawer-backdrop,
+.cz-share-table.is-detail-open .cz-share-table__drawer {
+  display: flex;
+}
+
+.cz-share-table__drawer-head {
+  height: 48px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--cz-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cz-share-table__drawer-body {
+  flex: 1;
+  overflow: auto;
+  padding: 14px;
+  font-size: 13px;
+}
+
+.cz-share-table__field {
+  margin-bottom: 12px;
+}
+
+.cz-share-table__field-label {
+  font-size: 11px;
+  color: var(--cz-muted);
+  margin-bottom: 4px;
+}
+
+.cz-share-table__empty {
+  color: var(--cz-muted);
+  font-size: 13px;
+  padding: 24px;
+  text-align: center;
+}
+
+.cz-share-table__error {
+  padding: 24px;
+  color: #b91c1c;
+  font-size: 13px;
+}

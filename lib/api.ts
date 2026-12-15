@@ -495,6 +495,31 @@ export async function updateApiShare(
   return data.document as DocumentMeta;
 }
 
+/** Official share-render kit declared on GET /api/share/:token/json */
+export interface ShareCdn {
+  version: string;
+  renderer: "md" | "note" | "table";
+  css: string[];
+  scripts: string[];
+  entry: "CizhenyuShareRender.mount";
+}
+
+/** Machine-readable share API response (schemaVersion 1). */
+export interface ShareJsonResponse {
+  schemaVersion: 1;
+  type: DocumentType;
+  name: string;
+  size: number;
+  updatedAt: number;
+  shareExpiresAt: number | null;
+  apiCacheVersion: number;
+  delivery: "inline" | "download";
+  payload: unknown;
+  downloadUrl: string | null;
+  /** Official preview assets; null when no kit is published for this type. */
+  cdn: ShareCdn | null;
+}
+
 /** Absolute or path URL for the public share JSON API. */
 export function getShareApiJsonUrl(
   token: string,

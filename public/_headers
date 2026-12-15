@@ -23,3 +23,13 @@
 # template files
 /files/*
     Cache-Control: public, max-age=86400
+
+# official API share-render kits (cross-origin embed)
+/share-render/*
+    Access-Control-Allow-Origin: *
+    Cache-Control: public, max-age=86400
+
+# Vditor assets referenced by share-render / in-app preview
+/vditor/*
+    Access-Control-Allow-Origin: *
+    Cache-Control: public, max-age=86400

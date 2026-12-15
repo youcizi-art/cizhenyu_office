@@ -28,6 +28,7 @@ export const SHARE_API_CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, X-Share-Key",
+  "Access-Control-Expose-Headers": "ETag, Cache-Control",
   "Access-Control-Max-Age": "86400",
 };
 

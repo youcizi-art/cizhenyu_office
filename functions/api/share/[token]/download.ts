@@ -1,43 +1,59 @@
 import { PagesContext } from "../../../types";
 import {
   errorResponse,
+  jsonResponse,
   loadMetadata,
   getR2Bucket,
   getMimeType,
   checkAndCleanExpiredShare,
+  SHARE_API_CORS_HEADERS,
 } from "../../../utils";
 
+function corsError(message: string, status: number): Response {
+  return jsonResponse(
+    { error: message, success: false },
+    status,
+    SHARE_API_CORS_HEADERS
+  );
+}
+
 /**
- * 公开接口：根据分享凭证直接下载或内联展示文档二进制 (无需登录)
- * 支持密码保护验证与时效检查
+ * Public binary download / inline display for a share token.
+ * CORS enabled so API-share consumers can fetch downloadUrl cross-origin.
  */
+export async function onRequestOptions(): Promise<Response> {
+  return new Response(null, {
+    status: 204,
+    headers: SHARE_API_CORS_HEADERS,
+  });
+}
+
 export async function onRequestGet(context: PagesContext<"token">): Promise<Response> {
   const { env, params, request } = context;
   const token = params.token as string;
 
   if (!token) {
-    return errorResponse("Missing share token", 400);
+    return corsError("Missing share token", 400);
   }
 
   const bucket = getR2Bucket(env);
   if (!bucket) {
-    return errorResponse("Storage service not ready", 500);
+    return corsError("Storage service not ready", 500);
   }
 
   const metadata = await loadMetadata(env);
   const doc = metadata.documents.find((d) => d.shareToken === token);
 
   if (!doc) {
-    return errorResponse("Share link does not exist or has expired", 404);
+    return corsError("Share link does not exist or has expired", 404);
   }
 
-  // 惰性时效对比：如果已超过有效期，服务端自动关闭分享并回写持久化 R2
+  // Lazy expiry: close share and persist when past shareExpiresAt
   const isExpired = await checkAndCleanExpiredShare(env, doc, metadata);
   if (isExpired) {
-    return errorResponse("Share link has expired", 410);
+    return corsError("Share link has expired", 410);
   }
 
-  // 校验提取密钥 (如果该文档设置了密码)
   if (doc.sharePassword) {
     const url = new URL(request.url);
     const providedKey = (
@@ -47,13 +63,13 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
       ""
     ).trim();
     if (!providedKey || providedKey !== doc.sharePassword) {
-      return errorResponse("Access passcode is incorrect or missing", 403);
+      return corsError("Access passcode is incorrect or missing", 403);
     }
   }
 
   const object = await bucket.get(doc.r2Key);
   if (!object) {
-    return errorResponse("Document entity not found in storage bucket", 404);
+    return corsError("Document entity not found in storage bucket", 404);
   }
 
   const url = new URL(request.url);
@@ -66,6 +82,7 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
   return new Response(isHead ? null : object.body, {
     status: 200,
     headers: {
+      ...SHARE_API_CORS_HEADERS,
       "Content-Type": contentType,
       "Content-Disposition": `${dispositionType}; filename="${encodedFileName}"; filename*=UTF-8''${encodedFileName}`,
       "Content-Length": String(object.size),

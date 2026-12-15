@@ -7,6 +7,7 @@ import {
   checkAndCleanExpiredShare,
   SHARE_API_CORS_HEADERS,
 } from "../../../utils";
+import { resolveShareCdn } from "../../../lib/share-cdn";
 
 const INLINE_TYPES = new Set<DocumentType>(["note", "table", "md", "code"]);
 
@@ -136,6 +137,7 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
       delivery: "inline",
       payload,
       downloadUrl: null,
+      cdn: resolveShareCdn(origin, doc.type),
     };
   } else {
     body = {
@@ -143,6 +145,7 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
       delivery: "download",
       payload: null,
       downloadUrl,
+      cdn: null,
     };
   }
 
