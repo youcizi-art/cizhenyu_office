@@ -493,7 +493,40 @@ export function resolveDocFieldSetState(doc: DocFieldSetState): {
   return { enabled, values };
 }
 
-/** Build top-level share JSON blocks for applicable + enabled + non-empty sets. */
+function isNonEmptyOrphanValue(value: unknown): boolean {
+  if (value == null) return false;
+  if (typeof value === "string") return value.trim().length > 0;
+  if (typeof value === "number" || typeof value === "boolean") return true;
+  if (Array.isArray(value)) return value.length > 0;
+  if (isPlainObject(value)) return Object.keys(value).length > 0;
+  return false;
+}
+
+/**
+ * Keep schema-sanitized fields, plus orphan keys still stored on the doc
+ * (e.g. after a field key rename — A2 / B).
+ */
+export function mergeOrphanFieldValues(
+  def: MetaFieldSetDef,
+  raw: unknown,
+  cleaned: Record<string, unknown> | null
+): Record<string, unknown> | null {
+  const out: Record<string, unknown> = { ...(cleaned || {}) };
+  if (isPlainObject(raw)) {
+    const schemaKeys = new Set(def.fields.map((f) => f.key));
+    for (const [k, v] of Object.entries(raw)) {
+      if (schemaKeys.has(k)) continue;
+      if (isNonEmptyOrphanValue(v)) out[k] = v;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
+ * Build top-level share JSON blocks for applicable + enabled + non-empty sets.
+ * A2: if a field-set template was deleted but the doc still has it enabled with
+ * values, emit those values under the old key.
+ */
 export function buildShareFieldSetFields(
   doc: DocFieldSetState & { type: string; categoryId?: string | null },
   allSets: MetaFieldSetDef[],
@@ -502,11 +535,27 @@ export function buildShareFieldSetFields(
   const applicable = filterApplicableFieldSets(allSets, doc, categories);
   const { enabled, values } = resolveDocFieldSetState(doc);
   const out: Record<string, Record<string, unknown>> = {};
+  const handled = new Set<string>();
+
   for (const set of applicable) {
+    handled.add(set.key);
     if (!isFieldSetEnabledOnDoc(enabled, set.key)) continue;
     const cleaned = sanitizeFieldSetValues(set, values[set.key]);
-    if (cleaned) out[set.key] = cleaned;
+    const merged = mergeOrphanFieldValues(set, values[set.key], cleaned);
+    if (merged) out[set.key] = merged;
   }
+
+  for (const [key, vals] of Object.entries(values)) {
+    if (handled.has(key)) continue;
+    if (!isFieldSetEnabledOnDoc(enabled, key)) continue;
+    if (!isPlainObject(vals)) continue;
+    const orphan: Record<string, unknown> = {};
+    for (const [fk, fv] of Object.entries(vals)) {
+      if (isNonEmptyOrphanValue(fv)) orphan[fk] = fv;
+    }
+    if (Object.keys(orphan).length > 0) out[key] = orphan;
+  }
+
   return out;
 }
 

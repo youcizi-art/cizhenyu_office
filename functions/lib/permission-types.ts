@@ -22,12 +22,13 @@ export const UNCLASSIFIED_SCOPE_ID = "__unclassified__";
  * 各种资源类型的天然能力矩阵约束
  * Office 文档 (docx, xlsx, pptx, pdf, md): view, edit, download, share (单文档无 upload)
  * 媒体资源 (image, video, audio): view, download, share (不支持在线 edit)
- * 通用/其他文件 (zip, exe 等): download, share (不可在线 view, edit)
+ * 通用/其他文件 (zip, exe 等): view(=列表可见/元数据/分享门禁), download, share
+ * （不可在线编辑；无预览页，但不因此剥夺 view 能力，否则 share 会被 view 前置校验清空）
  */
 export const RESOURCE_TYPE_CAPABILITIES: Record<SystemResourceType, DocumentAction[]> = {
   office: ["view", "edit", "download", "share"],
   media: ["view", "download", "share"],
-  generic: ["download", "share"],
+  generic: ["view", "download", "share"],
 };
 
 export function getResourceType(fileType: string): SystemResourceType {
@@ -66,7 +67,7 @@ export function isActionApplicableToScope(
         return { applicable: false, reason: "Online editing is not supported for media or generic files" };
       }
       if (action === "view") {
-        return { applicable: false, reason: "Online preview is not supported for generic binary files" };
+        return { applicable: false, reason: "Online preview is not supported for this file type" };
       }
       return { applicable: false, reason: "Action not supported for this file type" };
     }

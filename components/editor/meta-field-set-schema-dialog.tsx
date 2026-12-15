@@ -242,7 +242,7 @@ export function MetaFieldSetSchemaDialog({
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
-          {mode === "edit" && (
+          {mode === "edit" && !editKey && (
             <div className="space-y-1">
               <label className="text-[10px] text-muted-foreground">
                 {t({ id: "MetaSelectFieldSet", message: "Select field set" })}

@@ -156,7 +156,7 @@ export function DashboardQuickActions({
           <span className="text-[10px] text-muted-foreground mt-0.5">.ts</span>
         </button>
 
-        {/* 元数据数据集（全局定义 + 应用范围） */}
+        {/* 元数据（全局字段集定义 + 应用范围） */}
         {onOpenMetaDatasets && (
           <button
             type="button"
@@ -167,10 +167,10 @@ export function DashboardQuickActions({
               <Database className="h-5 w-5" />
             </div>
             <span className="text-xs font-medium text-foreground">
-              {t({ id: "MetaDatasetsShort", message: "Datasets" })}
+              {t({ id: "MetaDatasetsShort", message: "Metadata" })}
             </span>
             <span className="text-[10px] text-muted-foreground mt-0.5">
-              {t({ id: "MetaDatasetsSub", message: "Metadata" })}
+              {t({ id: "MetaDatasetsSub", message: "Field sets" })}
             </span>
           </button>
         )}

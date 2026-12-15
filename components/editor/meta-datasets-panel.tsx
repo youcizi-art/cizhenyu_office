@@ -1,7 +1,16 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Database, Loader2, Pencil, Plus, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Database,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useExtracted } from "@/hooks/use-i18n";
 import {
   Category,
@@ -12,6 +21,7 @@ import type { MetaFieldSetDef } from "@/lib/meta-field-sets";
 import {
   DEFAULT_META_FIELD_SETS,
   META_APPLY_DOCUMENT_TYPES,
+  sanitizeMetaFieldSetsDetailed,
 } from "@/lib/meta-field-sets";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -37,6 +47,8 @@ export function MetaDatasetsPanel({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [schemaMode, setSchemaMode] = useState<"create" | "edit" | null>(null);
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [pendingDeleteKey, setPendingDeleteKey] = useState<string | null>(null);
   /** Collapsed by default; user expands to edit apply rules. */
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
 
@@ -129,8 +141,67 @@ export function MetaDatasetsPanel({
     );
   };
 
+  const openEditSet = (key: string) => {
+    setEditKey(key);
+    setSchemaMode("edit");
+  };
+
+  const openCreateSet = () => {
+    setEditKey(null);
+    setSchemaMode("create");
+  };
+
+  const confirmDeleteSet = async () => {
+    const key = pendingDeleteKey;
+    if (!key) return;
+    if (key === "seo" || key === "geo") {
+      toast.error(
+        t({
+          id: "MetaSetCannotDeleteDefault",
+          message: "Default SEO / GEO field sets cannot be deleted",
+        })
+      );
+      setPendingDeleteKey(null);
+      return;
+    }
+    setSaving(true);
+    try {
+      const nextSets = fieldSets.filter((s) => s.key !== key);
+      const { sets: cleaned, errors } = sanitizeMetaFieldSetsDetailed(nextSets);
+      if (!cleaned) {
+        toast.error(
+          errors[0] ||
+            t({
+              id: "MetaSetInvalid",
+              message:
+                "Invalid field set — check keys, types, and options for choice fields",
+            })
+        );
+        return;
+      }
+      await persistCatalog(cleaned);
+      setPendingDeleteKey(null);
+      toast.success(
+        t({
+          id: "MetaFieldSetsSaved",
+          message: "Field set templates saved",
+        })
+      );
+    } catch (err) {
+      toast.error(
+        t({ id: "MetaFieldSetsSaveFailed", message: "Failed to save field sets: " }) +
+          String(err).replace(/^Error:\s*/, "")
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const pendingDeleteName =
+    fieldSets.find((s) => s.key === pendingDeleteKey)?.name || pendingDeleteKey;
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-[55] flex justify-end">
       <button
         type="button"
         className="absolute inset-0 bg-black/40 backdrop-blur-[1px] cursor-pointer"
@@ -142,7 +213,7 @@ export function MetaDatasetsPanel({
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Database className="h-4 w-4 text-primary" />
             <span>
-              {t({ id: "MetaDatasetsTitle", message: "Metadata datasets" })}
+              {t({ id: "MetaDatasetsTitle", message: "Metadata" })}
             </span>
           </div>
           <button
@@ -174,46 +245,69 @@ export function MetaDatasetsPanel({
             const expanded = Boolean(expandedKeys[set.key]);
             const typeCount = (set.applyToTypes || []).length;
             const catCount = (set.applyToCategoryIds || []).length;
+            const canDelete = set.key !== "seo" && set.key !== "geo";
             return (
               <section
                 key={set.key}
                 className="rounded-xl border border-border"
               >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedKeys((prev) => ({
-                      ...prev,
-                      [set.key]: !prev[set.key],
-                    }))
-                  }
-                  className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-muted/40 cursor-pointer rounded-xl"
-                  aria-expanded={expanded}
-                >
-                  {expanded ? (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold truncate">
-                      {set.name}
-                      <span className="ml-1.5 font-mono text-[10px] font-normal text-muted-foreground">
-                        ({set.key})
-                      </span>
+                <div className="flex items-start gap-1 px-2 py-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedKeys((prev) => ({
+                        ...prev,
+                        [set.key]: !prev[set.key],
+                      }))
+                    }
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1.5 text-left hover:bg-muted/40 cursor-pointer"
+                    aria-expanded={expanded}
+                  >
+                    {expanded ? (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold truncate">
+                        {set.name}
+                        <span className="ml-1.5 font-mono text-[10px] font-normal text-muted-foreground">
+                          ({set.key})
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        {set.fields.length}{" "}
+                        {t({ id: "MetaFieldsCount", message: "fields" })}
+                        {" · "}
+                        {typeCount}{" "}
+                        {t({ id: "MetaApplyTypesShort", message: "types" })}
+                        {" · "}
+                        {catCount}{" "}
+                        {t({ id: "MetaApplyCatsShort", message: "categories" })}
+                      </div>
                     </div>
-                    <div className="text-[10px] text-muted-foreground">
-                      {set.fields.length}{" "}
-                      {t({ id: "MetaFieldsCount", message: "fields" })}
-                      {" · "}
-                      {typeCount}{" "}
-                      {t({ id: "MetaApplyTypesShort", message: "types" })}
-                      {" · "}
-                      {catCount}{" "}
-                      {t({ id: "MetaApplyCatsShort", message: "categories" })}
-                    </div>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-0.5 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditSet(set.key)}
+                      className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      {t({ id: "MetaEditSetBtn", message: "Edit" })}
+                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteKey(set.key)}
+                        className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-medium text-destructive/80 hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        {t({ id: "MetaDeleteSetBtn", message: "Delete" })}
+                      </button>
+                    )}
                   </div>
-                </button>
+                </div>
 
                 {expanded && (
                   <div className="space-y-3 border-t border-border px-3 py-3">
@@ -316,24 +410,14 @@ export function MetaDatasetsPanel({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5">
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSchemaMode("edit")}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            >
-              <Pencil className="h-3 w-3" />
-              {t({ id: "MetaEditFieldsBtn", message: "Edit fields" })}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSchemaMode("create")}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            >
-              <Plus className="h-3 w-3" />
-              {t({ id: "MetaAddFieldsBtn", message: "Add field set" })}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={openCreateSet}
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+          >
+            <Plus className="h-3 w-3" />
+            {t({ id: "MetaAddFieldsBtn", message: "Add field set" })}
+          </button>
           <div className="flex gap-2">
             <button
               type="button"
@@ -361,9 +445,61 @@ export function MetaDatasetsPanel({
         open={schemaMode !== null}
         mode={schemaMode || "create"}
         fieldSets={fieldSets}
-        onClose={() => setSchemaMode(null)}
+        editKey={editKey}
+        onClose={() => {
+          setSchemaMode(null);
+          setEditKey(null);
+        }}
         onSave={handleSaveSchema}
       />
+
+      {pendingDeleteKey && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/50 cursor-pointer"
+            aria-label={t({ id: "Close", message: "Close" })}
+            onClick={() => setPendingDeleteKey(null)}
+          />
+          <div className="relative z-10 w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-xl">
+            <h3 className="text-sm font-semibold text-foreground">
+              {t({
+                id: "MetaDeleteSetConfirmTitle",
+                message: "Delete this field set?",
+              })}
+            </h3>
+            <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {pendingDeleteName}
+              </span>
+              {" — "}
+              {t({
+                id: "MetaDeleteSetConfirmDesc",
+                message:
+                  "The template will be removed. Document values are kept in storage and still appear in the API when the set remains enabled.",
+              })}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteKey(null)}
+                className="rounded-md border border-border px-2.5 py-1 text-[11px] font-medium hover:bg-muted cursor-pointer"
+              >
+                {t({ id: "Cancel", message: "Cancel" })}
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={confirmDeleteSet}
+                className="inline-flex items-center gap-1.5 rounded-md bg-destructive px-2.5 py-1 text-[11px] font-semibold text-destructive-foreground hover:bg-destructive/90 cursor-pointer disabled:opacity-40"
+              >
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {t({ id: "MetaDeleteSetBtn", message: "Delete" })}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

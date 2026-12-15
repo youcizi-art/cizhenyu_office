@@ -49,6 +49,10 @@ import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-c
 import { DocPermissionDialog } from "@/components/enterprise/permissions/doc-permission-dialog";
 import { ScopePermissionModal } from "@/components/enterprise/permissions/scope-permission-modal";
 import { MetaDatasetsPanel } from "@/components/editor/meta-datasets-panel";
+import {
+  AdvancedMetaPanel,
+  snapshotFromDoc,
+} from "@/components/editor/advanced-meta-panel";
 import { Category } from "@/lib/api";
 
 export function DocumentsView() {
@@ -58,6 +62,7 @@ export function DocumentsView() {
 
   // 弹窗状态
   const [metaDatasetsOpen, setMetaDatasetsOpen] = useState(false);
+  const [metaDoc, setMetaDoc] = useState<DocumentMeta | null>(null);
   const [previewMediaDoc, setPreviewMediaDoc] = useState<DocumentMeta | null>(null);
   const [fileDetailsDoc, setFileDetailsDoc] = useState<DocumentMeta | null>(null);
   const [permissionDoc, setPermissionDoc] = useState<DocumentMeta | null>(null);
@@ -425,6 +430,7 @@ export function DocumentsView() {
                     setRenameDocModal({ open: true, doc: targetDoc });
                     setDocNameInput(targetDoc.name);
                   }}
+                  onEditMeta={(targetDoc) => setMetaDoc(targetDoc)}
                   onMove={(targetDoc) => setMoveDocModal({ open: true, doc: targetDoc })}
                   onDelete={handleDeleteDoc}
                   onManagePermissions={
@@ -602,6 +608,23 @@ export function DocumentsView() {
       <MetaDatasetsPanel
         open={metaDatasetsOpen}
         onOpenChange={setMetaDatasetsOpen}
+      />
+
+      <AdvancedMetaPanel
+        open={Boolean(metaDoc)}
+        onOpenChange={(open) => {
+          if (!open) setMetaDoc(null);
+        }}
+        docId={metaDoc?.id || null}
+        docType={metaDoc?.type || "other"}
+        categoryId={metaDoc?.categoryId ?? null}
+        initial={snapshotFromDoc(metaDoc)}
+        onSaved={(updated) => {
+          setDocuments((prev) =>
+            prev.map((d) => (d.id === updated.id ? { ...d, ...updated } : d))
+          );
+          setMetaDoc(updated);
+        }}
       />
     </div>
   );

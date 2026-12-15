@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Loader2, Pencil, Plus, Settings2, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { useExtracted } from "@/hooks/use-i18n";
 import {
   Category,
@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { MetaFieldValueInputs } from "./meta-field-value-inputs";
 import { MetaFieldSetSchemaDialog } from "./meta-field-set-schema-dialog";
+import { MetaDatasetsPanel } from "./meta-datasets-panel";
 
 export interface AdvancedMetaSnapshot {
   tags: string[];
@@ -77,6 +78,8 @@ export function AdvancedMetaPanel({
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingSets, setLoadingSets] = useState(false);
   const [schemaMode, setSchemaMode] = useState<"create" | "edit" | null>(null);
+  const [applyPanelOpen, setApplyPanelOpen] = useState(false);
+  const [setsReloadToken, setSetsReloadToken] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -99,7 +102,7 @@ export function AdvancedMetaPanel({
     return () => {
       cancelled = true;
     };
-  }, [open, initial]);
+  }, [open, initial, setsReloadToken]);
 
   const applicableSets = useMemo(
     () =>
@@ -293,7 +296,7 @@ export function AdvancedMetaPanel({
               {t({
                 id: "MetaNoApplicableSets",
                 message:
-                  "No field sets apply to this document yet. Open Metadata datasets from the home quick actions or Documents page to configure apply rules.",
+                  "No field sets apply to this document yet. Open Metadata from the home quick actions or Documents page to configure apply rules.",
               })}
             </p>
           )}
@@ -374,6 +377,15 @@ export function AdvancedMetaPanel({
               <Plus className="h-3 w-3" />
               {t({ id: "MetaAddFieldsBtn", message: "Add field set" })}
             </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setApplyPanelOpen(true)}
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40"
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              {t({ id: "MetaApplyFieldsBtn", message: "Apply fields" })}
+            </button>
           </div>
           <div className="flex gap-2">
             <button
@@ -405,6 +417,14 @@ export function AdvancedMetaPanel({
         disabled={disabled}
         onClose={() => setSchemaMode(null)}
         onSave={handleSaveFieldSets}
+      />
+
+      <MetaDatasetsPanel
+        open={applyPanelOpen}
+        onOpenChange={(next) => {
+          setApplyPanelOpen(next);
+          if (!next) setSetsReloadToken((n) => n + 1);
+        }}
       />
     </div>
   );

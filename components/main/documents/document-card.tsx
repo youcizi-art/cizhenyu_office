@@ -19,6 +19,7 @@ import {
   FileEdit,
   KeyRound,
   Shield,
+  Settings2,
 } from "lucide-react";
 import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,8 @@ interface DocumentCardProps {
   onDelete: (doc: DocumentMeta) => void;
   onTogglePin: (doc: DocumentMeta) => void;
   onEditTags: (doc: DocumentMeta) => void;
+  /** Open per-document metadata (tags + field sets); shown for all API-shareable files. */
+  onEditMeta?: (doc: DocumentMeta) => void;
   onTagClick?: (tag: string) => void;
   onManagePermissions?: (doc: DocumentMeta) => void;
 }
@@ -63,6 +66,7 @@ export function DocumentCard({
   onDelete,
   onTogglePin,
   onEditTags,
+  onEditMeta,
   onTagClick,
   onManagePermissions,
 }: DocumentCardProps) {
@@ -267,6 +271,21 @@ export function DocumentCard({
               )}
 
               <div className="h-px bg-border my-1" />
+
+              {onEditMeta && (
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onEditMeta(doc);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-muted text-foreground transition-colors cursor-pointer"
+                >
+                  <Settings2 className="w-3.5 h-3.5 text-sky-500" />
+                  <span>
+                    {t({ id: "AdvancedMetaShort", message: "Meta" })}
+                  </span>
+                </button>
+              )}
 
               <button
                 onClick={() => {
