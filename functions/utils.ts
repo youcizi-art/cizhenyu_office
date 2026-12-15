@@ -210,6 +210,25 @@ export function getMimeType(fileName: string, defaultType: string = "application
   return mimeMap[ext] || defaultType;
 }
 
+/** CORS headers for public share JSON API (cross-origin SSG / static sites). */
+export const SHARE_API_CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, X-Share-Key",
+  "Access-Control-Max-Age": "86400",
+};
+
+export function clearDocumentShareFields(doc: DocumentMeta): void {
+  delete doc.shareToken;
+  delete doc.sharePassword;
+  delete doc.shareMode;
+  delete doc.shareExpiresAt;
+  delete doc.shareCreatedAt;
+  delete doc.apiShareEnabled;
+  delete doc.apiCacheMaxAge;
+  delete doc.apiCacheVersion;
+}
+
 /**
  * 校验分享是否已到期。如果已过期，自动清除该文档的分享信息并持久化回写 R2，返回 true (已过期)
  */
@@ -219,11 +238,7 @@ export async function checkAndCleanExpiredShare(
   metadata: MetadataIndex
 ): Promise<boolean> {
   if (doc.shareExpiresAt && Date.now() > doc.shareExpiresAt) {
-    delete doc.shareToken;
-    delete doc.sharePassword;
-    delete doc.shareMode;
-    delete doc.shareExpiresAt;
-    delete doc.shareCreatedAt;
+    clearDocumentShareFields(doc);
     doc.updatedAt = Date.now();
     try {
       await saveMetadata(env, metadata);

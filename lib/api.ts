@@ -41,6 +41,9 @@ export interface DocumentMeta {
   shareMode?: "download" | "preview";
   shareExpiresAt?: number;
   shareCreatedAt?: number;
+  apiShareEnabled?: boolean;
+  apiCacheMaxAge?: number;
+  apiCacheVersion?: number;
   pinned?: boolean;
   pinnedAt?: number;
   tags?: string[];
@@ -434,24 +437,30 @@ export async function reorderCategories(orderedCategoryIds: string[]): Promise<v
 }
 
 /**
- * 开启或刷新分享链接 (支持设置可选提取密钥、展示/下载模式与有效期小时数)
+ * 开启或刷新分享链接；可选同请求开启 API 分享
  */
 export async function enableShare(
   docId: string,
   sharePassword?: string,
   shareMode?: "download" | "preview",
-  expiresInHours?: number
+  expiresInHours?: number,
+  apiShare?: { enabled?: boolean; cacheMaxAge?: number }
 ): Promise<{
   shareToken: string;
-  sharePassword?: string;
-  shareMode?: "download" | "preview";
-  shareExpiresAt?: number;
-  shareCreatedAt?: number;
+  document: DocumentMeta;
 }> {
   const res = await fetchWithAuth(`/api/documents/${encodeURIComponent(docId)}/share`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sharePassword, shareMode, expiresInHours }),
+    body: JSON.stringify({
+      sharePassword,
+      shareMode,
+      expiresInHours,
+      apiShareEnabled: Boolean(apiShare?.enabled),
+      ...(apiShare?.enabled && apiShare.cacheMaxAge != null
+        ? { apiCacheMaxAge: apiShare.cacheMaxAge }
+        : {}),
+    }),
   });
 
   if (!res.ok) {
@@ -461,11 +470,8 @@ export async function enableShare(
 
   const data = await res.json();
   return {
-    shareToken: data.shareToken,
-    sharePassword: data.document?.sharePassword,
-    shareMode: data.document?.shareMode,
-    shareExpiresAt: data.document?.shareExpiresAt,
-    shareCreatedAt: data.document?.shareCreatedAt,
+    shareToken: data.shareToken as string,
+    document: data.document as DocumentMeta,
   };
 }
 
@@ -481,6 +487,50 @@ export async function disableShare(docId: string): Promise<void> {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Failed to disable sharing");
   }
+}
+
+export interface UpdateApiShareParams {
+  apiShareEnabled?: boolean;
+  apiCacheMaxAge?: number;
+  bumpCacheVersion?: boolean;
+}
+
+/**
+ * Configure API share on an existing share link (PATCH).
+ */
+export async function updateApiShare(
+  docId: string,
+  params: UpdateApiShareParams
+): Promise<DocumentMeta> {
+  const res = await fetchWithAuth(`/api/documents/${encodeURIComponent(docId)}/share`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to update API share");
+  }
+
+  const data = await res.json();
+  return data.document as DocumentMeta;
+}
+
+/** Absolute or path URL for the public share JSON API. */
+export function getShareApiJsonUrl(
+  token: string,
+  options?: { passcode?: string; cacheVersion?: number; origin?: string }
+): string {
+  const origin =
+    options?.origin ??
+    (typeof window !== "undefined" ? window.location.origin : "");
+  const base = `${origin}/api/share/${encodeURIComponent(token)}/json`;
+  const params = new URLSearchParams();
+  if (options?.passcode) params.set("key", options.passcode);
+  if (options?.cacheVersion != null) params.set("v", String(options.cacheVersion));
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
 }
 
 /**

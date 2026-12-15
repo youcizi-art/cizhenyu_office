@@ -121,6 +121,7 @@ export function DocumentsView() {
     handleSaveTags,
     handleEnableShare,
     handleDisableShare,
+    handleUpdateApiShare,
     handleCopyShare,
     handleUploadSubmit,
   } = useDocumentsData(queryParams);
@@ -472,6 +473,7 @@ export function DocumentsView() {
         onClose={() => setShareModal({ open: false, doc: null, shareUrl: "", copied: false })}
         onEnableShare={handleEnableShare}
         onDisableShare={handleDisableShare}
+        onUpdateApiShare={handleUpdateApiShare}
         onCopy={handleCopyShare}
       />
 

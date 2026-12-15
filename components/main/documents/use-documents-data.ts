@@ -13,6 +13,7 @@ import {
   reorderDocuments,
   enableShare,
   disableShare,
+  updateApiShare,
   saveNewDocument,
   DocumentMeta,
   Category,
@@ -211,29 +212,39 @@ export function useDocumentsData(queryParams?: DocumentQueryParams) {
     }
   };
 
-  // 开启外链 (支持提取密钥、展示/下载模式与有效期时效)
+  // 开启外链；可同请求开启 API 分享
   const handleEnableShare = async (
     passcode?: string,
     shareMode?: "download" | "preview",
-    expiresInHours?: number
+    expiresInHours?: number,
+    apiShare?: { enabled: boolean; cacheMaxAge?: number }
   ) => {
     if (!shareModal.doc) return;
     try {
-      const res = await enableShare(shareModal.doc.id, passcode, shareMode, expiresInHours);
+      const res = await enableShare(
+        shareModal.doc.id,
+        passcode,
+        shareMode,
+        expiresInHours,
+        apiShare
+      );
       const updatedDoc: DocumentMeta = {
         ...shareModal.doc,
-        shareToken: res.shareToken,
-        sharePassword: res.sharePassword,
-        shareMode: res.shareMode,
-        shareExpiresAt: res.shareExpiresAt,
-        shareCreatedAt: res.shareCreatedAt,
+        ...res.document,
+        shareToken: res.shareToken || res.document.shareToken,
       };
+      if (!res.document.apiShareEnabled) {
+        delete updatedDoc.apiShareEnabled;
+        delete updatedDoc.apiCacheMaxAge;
+        delete updatedDoc.apiCacheVersion;
+      }
       setDocuments((prev) => prev.map((d) => (d.id === updatedDoc.id ? updatedDoc : d)));
       const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const mode = updatedDoc.shareMode;
       const queryParam =
-        res.shareMode === "preview"
-          ? `?token=${res.shareToken}&mode=preview`
-          : `?token=${res.shareToken}`;
+        mode === "preview"
+          ? `?token=${updatedDoc.shareToken}&mode=preview`
+          : `?token=${updatedDoc.shareToken}`;
       setShareModal({
         open: true,
         doc: updatedDoc,
@@ -241,27 +252,75 @@ export function useDocumentsData(queryParams?: DocumentQueryParams) {
         copied: false,
       });
       toast.success(t({ id: "ShareEnabled", message: "Share link enabled" }));
+      if (res.document.apiShareEnabled) {
+        toast.success(t({ id: "ApiShareEnabled", message: "API share enabled" }));
+      }
     } catch (err) {
       toast.error(String(err));
+      throw err;
     }
   };
 
   // 关闭分享
   const handleDisableShare = async () => {
     if (!shareModal.doc) return;
+    const targetId = shareModal.doc.id;
     try {
-      await disableShare(shareModal.doc.id);
-      const updatedDoc = {
-        ...shareModal.doc,
-        shareToken: undefined,
-        sharePassword: undefined,
-        shareMode: undefined,
-      };
-      setDocuments((prev) => prev.map((d) => (d.id === updatedDoc.id ? updatedDoc : d)));
-      setShareModal((prev) => ({ ...prev, open: false, doc: null }));
+      await disableShare(targetId);
+      setDocuments((prev) =>
+        prev.map((d) => {
+          if (d.id !== targetId) return d;
+          const next: DocumentMeta = { ...d };
+          delete next.shareToken;
+          delete next.sharePassword;
+          delete next.shareMode;
+          delete next.shareExpiresAt;
+          delete next.shareCreatedAt;
+          delete next.apiShareEnabled;
+          delete next.apiCacheMaxAge;
+          delete next.apiCacheVersion;
+          return next;
+        })
+      );
+      setShareModal({ open: false, doc: null, shareUrl: "", copied: false });
       toast.success(t({ id: "ShareDisabled", message: "Share link disabled" }));
+      await loadData();
     } catch (err) {
       toast.error(String(err));
+    }
+  };
+
+  const handleUpdateApiShare = async (params: {
+    apiShareEnabled?: boolean;
+    apiCacheMaxAge?: number;
+    bumpCacheVersion?: boolean;
+  }) => {
+    if (!shareModal.doc) return;
+    try {
+      const document = await updateApiShare(shareModal.doc.id, params);
+      const merged: DocumentMeta = { ...document };
+      if (!document.apiShareEnabled) {
+        delete merged.apiShareEnabled;
+      }
+      setDocuments((prev) => prev.map((d) => (d.id === merged.id ? { ...d, ...merged } : d)));
+      setShareModal((prev) => ({
+        ...prev,
+        doc: prev.doc ? { ...prev.doc, ...merged } : merged,
+      }));
+      if (params.bumpCacheVersion) {
+        toast.success(
+          t({ id: "ApiShareCacheRefreshed", message: "API cache version updated" })
+        );
+      } else if (params.apiShareEnabled === true) {
+        toast.success(t({ id: "ApiShareEnabled", message: "API share enabled" }));
+      } else if (params.apiShareEnabled === false) {
+        toast.success(t({ id: "ApiShareDisabled", message: "API share disabled" }));
+      } else if (params.apiCacheMaxAge != null) {
+        toast.success(t({ id: "ApiShareCacheUpdated", message: "API cache TTL updated" }));
+      }
+    } catch (err) {
+      toast.error(String(err));
+      throw err;
     }
   };
 
@@ -343,6 +402,7 @@ export function useDocumentsData(queryParams?: DocumentQueryParams) {
     handleSaveTags,
     handleEnableShare,
     handleDisableShare,
+    handleUpdateApiShare,
     handleCopyShare,
     handleUploadSubmit,
   };
