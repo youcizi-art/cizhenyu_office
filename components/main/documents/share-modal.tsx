@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Share2,
   Copy,
@@ -16,6 +16,7 @@ import {
 import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 import { DocumentMeta } from "@/lib/api";
+import { ApiSharePanel, type ApiShareDraft } from "./api-share-panel";
 
 // 随机生成 4 位字母数字提取密钥
 function generatePasscode(): string {
@@ -77,9 +78,15 @@ interface ShareModalProps {
   onEnableShare: (
     passcode?: string,
     shareMode?: "download" | "preview",
-    expiresInHours?: number
+    expiresInHours?: number,
+    apiShare?: { enabled: boolean; cacheMaxAge?: number }
   ) => void | Promise<void>;
   onDisableShare: () => void | Promise<void>;
+  onUpdateApiShare: (params: {
+    apiShareEnabled?: boolean;
+    apiCacheMaxAge?: number;
+    bumpCacheVersion?: boolean;
+  }) => void | Promise<void>;
   onCopy: (fullText: string) => void;
 }
 
@@ -95,6 +102,7 @@ export function ShareModal({
   onClose,
   onEnableShare,
   onDisableShare,
+  onUpdateApiShare,
   onCopy,
 }: ShareModalProps) {
   const t = useExtracted();
@@ -103,13 +111,28 @@ export function ShareModal({
   const [shareMode, setShareMode] = useState<"download" | "preview">("download");
   const [expiresInHours, setExpiresInHours] = useState<number>(0); // 0 或 168 均为永久
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const apiDraftRef = useRef<ApiShareDraft>({ enabled: false, cacheMaxAge: 3600 });
+
+  const handleApiDraftChange = useCallback((draft: ApiShareDraft) => {
+    apiDraftRef.current = draft;
+  }, []);
 
   const handleEnableShareClick = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       const hoursToSend = expiresInHours > 0 && expiresInHours < 168 ? expiresInHours : 0;
-      await onEnableShare(usePasscode ? passcode.trim() : undefined, shareMode, hoursToSend);
+      const draft = apiDraftRef.current;
+      // Single POST: share link + optional API share (no follow-up PATCH)
+      await onEnableShare(
+        usePasscode ? passcode.trim() : undefined,
+        shareMode,
+        hoursToSend,
+        {
+          enabled: draft.enabled,
+          cacheMaxAge: usePasscode ? undefined : draft.cacheMaxAge,
+        }
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -179,7 +202,7 @@ export function ShareModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95">
+      <div className="w-full max-w-xl max-h-[min(720px,90vh)] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95">
         <div className="flex items-center gap-2 mb-2">
           <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
             <Share2 className="w-5 h-5" />
@@ -249,6 +272,15 @@ export function ShareModal({
               </div>
             </div>
 
+            <ApiSharePanel
+              doc={doc}
+              busy={isSubmitting}
+              shareLinkReady
+              onDraftChange={handleApiDraftChange}
+              onUpdate={onUpdateApiShare}
+              onCopy={onCopy}
+            />
+
             <div className="flex items-center justify-between pt-2">
               <button
                 type="button"
@@ -300,7 +332,7 @@ export function ShareModal({
                     )}
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>{t({ id: "ShareDownloadMode", message: "Direct Download" })}</span>
+                    <span>{t({ id: "ShareDownloadMode", message: "Download" })}</span>
                   </button>
 
                   <button
@@ -314,7 +346,7 @@ export function ShareModal({
                     )}
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>{t({ id: "SharePreviewMode", message: "Web Preview (Online View)" })}</span>
+                    <span>{t({ id: "SharePreviewMode", message: "Preview" })}</span>
                   </button>
                 </div>
               </div>
@@ -404,6 +436,16 @@ export function ShareModal({
                 </div>
               )}
             </div>
+
+            {/* API share for every file type — visible before the share link exists */}
+            <ApiSharePanel
+              doc={doc}
+              busy={isSubmitting}
+              shareLinkReady={false}
+              onDraftChange={handleApiDraftChange}
+              onUpdate={onUpdateApiShare}
+              onCopy={onCopy}
+            />
 
             <div className="flex justify-end gap-2 pt-2">
               <button

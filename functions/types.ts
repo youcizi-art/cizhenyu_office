@@ -39,8 +39,14 @@ export interface R2Bucket {
     options?: {
       httpMetadata?: Record<string, string>;
       customMetadata?: Record<string, string>;
+      onlyIf?: {
+        etagMatches?: string;
+        etagDoesNotMatch?: string;
+        uploadedBefore?: Date;
+        uploadedAfter?: Date;
+      } | Headers;
     }
-  ) => Promise<R2Object>;
+  ) => Promise<R2Object | null>;
   delete: (key: string | string[]) => Promise<void>;
   list: (options?: {
     prefix?: string;
@@ -89,6 +95,12 @@ export interface DocumentMeta {
   shareMode?: "download" | "preview";
   shareExpiresAt?: number;
   shareCreatedAt?: number;
+  /** Machine-readable share API (requires shareToken). */
+  apiShareEnabled?: boolean;
+  /** CDN cache TTL in seconds for public (no-password) API responses. */
+  apiCacheMaxAge?: number;
+  /** Bumped to invalidate CDN cache without Purge API. */
+  apiCacheVersion?: number;
   pinned?: boolean;
   pinnedAt?: number;
   tags?: string[];

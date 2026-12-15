@@ -23,6 +23,25 @@ export function errorResponse(message: string, status = 400): Response {
   return jsonResponse({ error: message, success: false }, status);
 }
 
+/** CORS headers for public share JSON API (cross-origin SSG / static sites). */
+export const SHARE_API_CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, X-Share-Key",
+  "Access-Control-Max-Age": "86400",
+};
+
+export function clearDocumentShareFields(doc: DocumentMeta): void {
+  delete doc.shareToken;
+  delete doc.sharePassword;
+  delete doc.shareMode;
+  delete doc.shareExpiresAt;
+  delete doc.shareCreatedAt;
+  delete doc.apiShareEnabled;
+  delete doc.apiCacheMaxAge;
+  delete doc.apiCacheVersion;
+}
+
 /**
  * 获取系统配置的访问密码
  */
@@ -111,10 +130,24 @@ export function getR2Bucket(env: Env): R2Bucket | undefined {
   return env.DOCUMENTS_BUCKET || env.DOCUMENTS;
 }
 
+function emptyMetadata(): MetadataIndex {
+  return { categories: [], documents: [] };
+}
+
 /**
  * 从 R2 读取元数据索引
  */
 export async function loadMetadata(env: Env): Promise<MetadataIndex> {
+  const loaded = await loadMetadataWithEtag(env);
+  return loaded.metadata;
+}
+
+/**
+ * Load metadata together with R2 etag for conditional writes.
+ */
+export async function loadMetadataWithEtag(
+  env: Env
+): Promise<{ metadata: MetadataIndex; etag: string | null }> {
   const bucket = getR2Bucket(env);
   if (!bucket) {
     throw new Error("DOCUMENTS_BUCKET is not bound in Cloudflare environment");
@@ -123,17 +156,20 @@ export async function loadMetadata(env: Env): Promise<MetadataIndex> {
   try {
     const object = await bucket.get(METADATA_KEY);
     if (!object) {
-      return { categories: [], documents: [] };
+      return { metadata: emptyMetadata(), etag: null };
     }
     const text = await object.text();
     const data = JSON.parse(text) as MetadataIndex;
     return {
-      categories: Array.isArray(data.categories) ? data.categories : [],
-      documents: Array.isArray(data.documents) ? data.documents : [],
+      metadata: {
+        categories: Array.isArray(data.categories) ? data.categories : [],
+        documents: Array.isArray(data.documents) ? data.documents : [],
+      },
+      etag: object.httpEtag || object.etag || null,
     };
   } catch (error) {
     console.error("Failed to load metadata index:", error);
-    return { categories: [], documents: [] };
+    return { metadata: emptyMetadata(), etag: null };
   }
 }
 
@@ -152,6 +188,57 @@ export async function saveMetadata(env: Env, metadata: MetadataIndex): Promise<v
       contentType: "application/json; charset=utf-8",
     },
   });
+}
+
+/**
+ * Conditionally save metadata. Returns false when etag precondition fails.
+ * Falls back to false (never throws) so callers can retry or use unconditional save.
+ */
+export async function saveMetadataIfMatch(
+  env: Env,
+  metadata: MetadataIndex,
+  etag: string | null
+): Promise<boolean> {
+  // No reliable etag → skip conditional write (caller should use saveMetadata)
+  if (!etag) {
+    return false;
+  }
+
+  const bucket = getR2Bucket(env);
+  if (!bucket) {
+    throw new Error("DOCUMENTS_BUCKET is not bound in Cloudflare environment");
+  }
+
+  const content = JSON.stringify(metadata, null, 2);
+  // R2 httpEtag is usually quoted; accept either form
+  const normalized = etag.startsWith('"') ? etag : `"${etag}"`;
+
+  try {
+    const result = await bucket.put(METADATA_KEY, content, {
+      httpMetadata: {
+        contentType: "application/json; charset=utf-8",
+      },
+      onlyIf: { etagMatches: normalized },
+    });
+    return result != null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Apply a metadata mutation with a single load → mutate → put.
+ * Unconditional put: R2 onlyIf/etag proved unreliable in Pages Functions and
+ * caused share enable to 500 with "concurrent writes".
+ */
+export async function mutateMetadata(
+  env: Env,
+  mutator: (metadata: MetadataIndex) => void
+): Promise<MetadataIndex> {
+  const metadata = await loadMetadata(env);
+  mutator(metadata);
+  await saveMetadata(env, metadata);
+  return metadata;
 }
 
 /**
@@ -250,11 +337,7 @@ export async function checkAndCleanExpiredShare(
   metadata: MetadataIndex
 ): Promise<boolean> {
   if (doc.shareExpiresAt && Date.now() > doc.shareExpiresAt) {
-    delete doc.shareToken;
-    delete doc.sharePassword;
-    delete doc.shareMode;
-    delete doc.shareExpiresAt;
-    delete doc.shareCreatedAt;
+    clearDocumentShareFields(doc);
     doc.updatedAt = Date.now();
     try {
       await saveMetadata(env, metadata);
