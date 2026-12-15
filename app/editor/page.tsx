@@ -814,13 +814,14 @@ function EditorWorkspace() {
               type="button"
               onClick={() => setAdvancedMetaOpen(true)}
               disabled={isReadOnlyMode}
-              className="flex items-center gap-1 px-2.5 py-1.5 border border-border text-xs text-foreground font-medium rounded-lg hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-[10px] font-medium leading-none text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer disabled:opacity-50"
+              style={{ fontSize: "10px" }}
               title={t({
                 id: "AdvancedMetaTitle",
                 message: "Advanced metadata",
               })}
             >
-              <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
+              <Settings2 className="h-3 w-3 shrink-0" />
               <span className="hidden lg:inline">
                 {t({ id: "AdvancedMetaShort", message: "Meta" })}
               </span>
@@ -830,11 +831,12 @@ function EditorWorkspace() {
           <button
             onClick={handleTriggerSave}
             disabled={isSaving || isReadOnlyMode}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
+            className={`inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-medium leading-none shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
               isReadOnlyMode
                 ? "bg-muted text-muted-foreground cursor-not-allowed border border-border"
                 : "bg-primary text-primary-foreground hover:bg-primary/90"
             }`}
+            style={{ fontSize: "10px" }}
             title={
               isReadOnlyMode
                 ? t({ id: "Enterprise.Lock.ReadOnlyTooltip", message: "Locked by another editor (Read-Only)" })
@@ -842,9 +844,9 @@ function EditorWorkspace() {
             }
           >
             {isSaving ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
             ) : (
-              <Save className="w-3.5 h-3.5" />
+              <Save className="h-3 w-3 shrink-0" />
             )}
             <span>
               {isReadOnlyMode
@@ -857,10 +859,11 @@ function EditorWorkspace() {
 
           <button
             onClick={handleTriggerDownload}
-            className="flex items-center gap-1 px-2.5 py-1.5 border border-border text-xs text-foreground font-medium rounded-lg hover:bg-muted transition-colors cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-[10px] font-medium leading-none text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+            style={{ fontSize: "10px" }}
             title={t({ id: "DownloadToLocal", message: "Download to Local" })}
           >
-            <Download className="w-3.5 h-3.5 text-muted-foreground" />
+            <Download className="h-3 w-3 shrink-0" />
             <span className="hidden md:inline">{t({ id: "DownloadToLocal", message: "Download to Local" })}</span>
           </button>
         </div>
@@ -992,6 +995,8 @@ function EditorWorkspace() {
         open={advancedMetaOpen}
         onOpenChange={setAdvancedMetaOpen}
         docId={docId}
+        docType={docType}
+        categoryId={docCategoryId}
         disabled={isReadOnlyMode}
         initial={advancedMeta}
         onSaved={(doc) => setAdvancedMeta(snapshotFromDoc(doc))}

@@ -281,7 +281,29 @@ body {
 .vditor-host-wrapper .vditor-toolbar {
   background-color: var(--card) !important;
   border-bottom: 1px solid var(--border) !important;
-  padding: 0.25rem 0.5rem !important;
+  padding: 0.2rem 0.5rem !important;
+  min-height: 2rem !important;
+}
+
+/* Widen WYSIWYG / preview body: keep centered column, min ~1400px on wide screens */
+.vditor-host-wrapper .vditor-preview > .vditor-reset {
+  width: 100% !important;
+  max-width: 1400px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 1rem 1.25rem !important;
+  box-sizing: border-box !important;
+}
+
+.vditor-host-wrapper .vditor-wysiwyg pre.vditor-reset,
+.vditor-host-wrapper .vditor-ir pre.vditor-reset {
+  width: 100% !important;
+  max-width: 1400px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 1.25rem !important;
+  padding-right: 1.25rem !important;
+  box-sizing: border-box !important;
 }
 
 .vditor-host-wrapper .vditor-content {

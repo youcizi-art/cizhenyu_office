@@ -10,6 +10,7 @@ import { DashboardQuickActions } from "./dashboard-quick-actions";
 import { DashboardActivityFeed } from "./dashboard-activity-feed";
 import { InvitationManagementDialog } from "../members/invitation-management-dialog";
 import { RoleBadge } from "../permissions/permission-badge";
+import { MetaDatasetsPanel } from "@/components/editor/meta-datasets-panel";
 import {
   FileText,
   Users,
@@ -28,6 +29,7 @@ export function EnterpriseDashboardView() {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<EnterpriseDashboardData | null>(null);
   const [invitationsOpen, setInvitationsOpen] = useState(false);
+  const [metaDatasetsOpen, setMetaDatasetsOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -121,6 +123,12 @@ export function EnterpriseDashboardView() {
       <DashboardQuickActions
         onOpenMembers={() => router.push("/members")}
         onOpenInvitations={() => setInvitationsOpen(true)}
+        onOpenMetaDatasets={() => setMetaDatasetsOpen(true)}
+      />
+
+      <MetaDatasetsPanel
+        open={metaDatasetsOpen}
+        onOpenChange={setMetaDatasetsOpen}
       />
 
       {/* 团队动态与安全审计流 */}

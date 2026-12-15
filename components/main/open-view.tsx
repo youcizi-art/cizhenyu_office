@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FolderOpen, Clock, Cloud, ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { FolderOpen, Clock, Cloud, ArrowRight, Loader2, Sparkles, Database } from "lucide-react";
 import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 import { FilePickerCard } from "@/components/file-picker-card";
@@ -12,6 +12,7 @@ import { getDocConfig } from "@/lib/document-types";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useAppStore } from "@/store";
 import { fetchDocumentsAndCategories, DocumentMeta, Category } from "@/lib/api";
+import { MetaDatasetsPanel } from "@/components/editor/meta-datasets-panel";
 import {
   getRecentFiles,
   openRecentFile,
@@ -34,6 +35,7 @@ export function OpenView() {
 
   const [recentFiles, setRecentFiles] = useState<RecentFileRecord[]>([]);
   const [isLocalLoading, setIsLocalLoading] = useState(true);
+  const [metaDatasetsOpen, setMetaDatasetsOpen] = useState(false);
 
   const router = useRouter();
   const server = useAppStore((state) => state.server);
@@ -168,11 +170,19 @@ export function OpenView() {
 
       {/* Quick Start Section */}
       <section>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 gap-3">
           <h2 className="text-lg font-bold flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-primary" />
             {t({ id: "QuickNewDoc", message: "Quick New Document" })}
           </h2>
+          <button
+            type="button"
+            onClick={() => setMetaDatasetsOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
+          >
+            <Database className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+            {t({ id: "MetaDatasetsShort", message: "Datasets" })}
+          </button>
         </div>
         <div className="grid grid-cols-2 md:flex md:flex-nowrap items-stretch gap-3 mb-4">
           {newDocTypes.map(({ type, label }) => {
@@ -336,6 +346,11 @@ export function OpenView() {
           </div>
         </section>
       )}
+
+      <MetaDatasetsPanel
+        open={metaDatasetsOpen}
+        onOpenChange={setMetaDatasetsOpen}
+      />
     </div>
   );
 }

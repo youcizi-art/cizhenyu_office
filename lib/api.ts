@@ -6,6 +6,9 @@ import type {
   DocumentGeoMeta,
   DocumentSeoMeta,
 } from "@/lib/document-seo-geo";
+import type { MetaFieldSetDef } from "@/lib/meta-field-sets";
+
+export type { MetaFieldSetDef };
 
 export interface Category {
   id: string;
@@ -54,9 +57,15 @@ export interface DocumentMeta {
   pinnedAt?: number;
   tags?: string[];
   order?: number;
+  fieldSetEnabled?: Record<string, boolean>;
+  fieldSetValues?: Record<string, Record<string, unknown>>;
+  /** @deprecated Prefer fieldSetEnabled */
   seoEnabled?: boolean;
+  /** @deprecated Prefer fieldSetEnabled */
   geoEnabled?: boolean;
+  /** @deprecated Prefer fieldSetValues */
   seo?: DocumentSeoMeta;
+  /** @deprecated Prefer fieldSetValues */
   geo?: DocumentGeoMeta;
 }
 
@@ -364,6 +373,8 @@ export async function updateDocumentMeta(
     pinned?: boolean;
     pinnedAt?: number;
     order?: number;
+    fieldSetEnabled?: Record<string, boolean>;
+    fieldSetValues?: Record<string, Record<string, unknown>>;
     seoEnabled?: boolean;
     geoEnabled?: boolean;
     seo?: DocumentSeoMeta | null;
@@ -383,6 +394,50 @@ export async function updateDocumentMeta(
 
   const data = await res.json();
   return data.document;
+}
+
+export interface MetaFieldSetsResponse {
+  metaFieldSets: MetaFieldSetDef[];
+  categories: Category[];
+  warnings?: string[];
+}
+
+/** Load unified metadata field-set catalog (+ categories for apply UI). */
+export async function fetchMetaFieldSets(): Promise<MetaFieldSetsResponse> {
+  const res = await fetchWithAuth("/api/meta-field-sets", {
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to load field sets");
+  }
+  const data = await res.json();
+  return {
+    metaFieldSets: (data.metaFieldSets || []) as MetaFieldSetDef[],
+    categories: (data.categories || []) as Category[],
+    warnings: data.warnings,
+  };
+}
+
+/** Replace unified metadata field-set catalog. */
+export async function saveMetaFieldSets(
+  metaFieldSets: MetaFieldSetDef[]
+): Promise<MetaFieldSetsResponse> {
+  const res = await fetchWithAuth("/api/meta-field-sets", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ metaFieldSets }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to save field sets");
+  }
+  const data = await res.json();
+  return {
+    metaFieldSets: (data.metaFieldSets || []) as MetaFieldSetDef[],
+    categories: [],
+    warnings: data.warnings,
+  };
 }
 
 /**
@@ -580,9 +635,8 @@ export interface ShareJsonResponse {
   downloadUrl: string | null;
   /** Official preview assets; null when no kit is published for this type. */
   cdn: ShareCdn | null;
-  /** Present only when author enabled SEO and filled values. */
+  /** Present when enabled + filled (plus any custom field-set keys). */
   seo?: DocumentSeoMeta;
-  /** Present only when author enabled GEO/AEO and filled values. */
   geo?: DocumentGeoMeta;
 }
 

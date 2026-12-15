@@ -436,7 +436,7 @@ export function MarkdownPreviewView({
           onScroll={handleContentScroll}
           className="flex-1 h-full overflow-y-auto px-4 py-8 sm:px-8 lg:px-12 scroll-smooth"
         >
-          <div className="max-w-4xl mx-auto">
+          <div className="mx-auto w-full max-w-[1400px]">
             <div
               ref={containerRef}
               className="vditor-reset markdown-body w-full leading-relaxed text-sm bg-transparent"

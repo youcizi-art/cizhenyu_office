@@ -48,6 +48,7 @@ import { useDocumentsData } from "./documents/use-documents-data";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { DocPermissionDialog } from "@/components/enterprise/permissions/doc-permission-dialog";
 import { ScopePermissionModal } from "@/components/enterprise/permissions/scope-permission-modal";
+import { MetaDatasetsPanel } from "@/components/editor/meta-datasets-panel";
 import { Category } from "@/lib/api";
 
 export function DocumentsView() {
@@ -56,6 +57,7 @@ export function DocumentsView() {
   usePageTitle(t({ id: "DocumentsPageTitle", message: "Documents — CIZHENYU Office" }));
 
   // 弹窗状态
+  const [metaDatasetsOpen, setMetaDatasetsOpen] = useState(false);
   const [previewMediaDoc, setPreviewMediaDoc] = useState<DocumentMeta | null>(null);
   const [fileDetailsDoc, setFileDetailsDoc] = useState<DocumentMeta | null>(null);
   const [permissionDoc, setPermissionDoc] = useState<DocumentMeta | null>(null);
@@ -368,6 +370,7 @@ export function DocumentsView() {
             setUploadTargetCatId(activeCategoryId);
             setUploadModalOpen(true);
           }}
+          onOpenMetaDatasets={() => setMetaDatasetsOpen(true)}
           totalCount={pagination.total || documents.length}
           onConfigureTagPermissions={
             isEnterpriseAuth
@@ -595,6 +598,11 @@ export function DocumentsView() {
           fileType={scopePermModal.fileType}
         />
       )}
+
+      <MetaDatasetsPanel
+        open={metaDatasetsOpen}
+        onOpenChange={setMetaDatasetsOpen}
+      />
     </div>
   );
 }

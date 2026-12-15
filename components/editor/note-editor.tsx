@@ -16,8 +16,10 @@ import { useTheme } from "next-themes";
 import { Columns2, FileDown, Info, Link2, Table2 } from "lucide-react";
 import { toast } from "sonner";
 import "@blocknote/core/fonts/inter.css";
-import "@blocknote/mantine/style.css";
 import "@mantine/core/styles.css";
+import "@blocknote/mantine/style.css";
+/** Must load after Mantine/BlockNote CSS to undo global body/button pollution. */
+import "./note-editor-scope.css";
 import { useExtracted } from "@/hooks/use-i18n";
 import { parseNoteDocument, serializeNoteDocument } from "@/lib/note-document";
 import { uploadNoteAsset } from "@/lib/api";
@@ -263,20 +265,25 @@ export function NoteEditor({
 
   return (
     <NoteEmbedProvider value={embedContext}>
-      <MantineProvider forceColorScheme={theme}>
+      <MantineProvider
+        forceColorScheme={theme}
+        cssVariablesSelector=".note-editor-root"
+        withGlobalClasses={false}
+      >
         <div className="note-editor-root h-full w-full overflow-auto bg-background flex flex-col">
-          <div className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-border/60 bg-background/90 px-4 py-2 backdrop-blur-md md:px-8">
+          <div className="sticky top-0 z-10 flex h-7 shrink-0 items-center justify-end gap-1 border-b border-border/60 bg-background/95 px-3 backdrop-blur-md md:px-6">
             <button
               type="button"
               onClick={handleExportMarkdown}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+              className="note-chrome-btn inline-flex h-5 items-center gap-1 rounded border border-border/80 bg-background px-1.5 text-[10px] font-medium leading-none text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+              style={{ fontSize: "10px", lineHeight: 1.2 }}
               title={t({
                 id: "ExportAsMarkdown",
                 message: "Export as Markdown",
               })}
             >
-              <FileDown className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>
+              <FileDown className="h-3 w-3 shrink-0" aria-hidden />
+              <span style={{ fontSize: "10px" }}>
                 {t({ id: "ExportAsMarkdown", message: "Export as Markdown" })}
               </span>
             </button>

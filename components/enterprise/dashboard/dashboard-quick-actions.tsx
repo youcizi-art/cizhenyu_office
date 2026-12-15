@@ -15,18 +15,21 @@ import {
   Users,
   Ticket,
   Plus,
+  Database,
 } from "lucide-react";
 
 interface QuickActionsProps {
   onOpenMembers: () => void;
   onOpenInvitations: () => void;
   onOpenPermissions?: () => void;
+  onOpenMetaDatasets?: () => void;
 }
 
 export function DashboardQuickActions({
   onOpenMembers,
   onOpenInvitations,
   onOpenPermissions,
+  onOpenMetaDatasets,
 }: QuickActionsProps) {
   const t = useExtracted();
   const router = useRouter();
@@ -152,6 +155,25 @@ export function DashboardQuickActions({
           </span>
           <span className="text-[10px] text-muted-foreground mt-0.5">.ts</span>
         </button>
+
+        {/* 元数据数据集（全局定义 + 应用范围） */}
+        {onOpenMetaDatasets && (
+          <button
+            type="button"
+            onClick={onOpenMetaDatasets}
+            className="flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-muted/50 hover:bg-sky-50/50 hover:border-sky-300 dark:border-white/5 dark:bg-white/5 dark:hover:bg-sky-500/10 dark:hover:border-sky-500/30 transition-all cursor-pointer group text-center"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 group-hover:scale-105 transition-transform mb-2">
+              <Database className="h-5 w-5" />
+            </div>
+            <span className="text-xs font-medium text-foreground">
+              {t({ id: "MetaDatasetsShort", message: "Datasets" })}
+            </span>
+            <span className="text-[10px] text-muted-foreground mt-0.5">
+              {t({ id: "MetaDatasetsSub", message: "Metadata" })}
+            </span>
+          </button>
+        )}
 
         {/* 管理员专属: 成员管理 */}
         {isAdmin && (

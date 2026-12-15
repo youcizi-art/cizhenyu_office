@@ -7,14 +7,15 @@ import {
   saveMetadata,
 } from "../../../utils";
 import {
-  sanitizeGeoMeta,
-  sanitizeSeoMeta,
-  type DocumentGeoMeta,
-  type DocumentSeoMeta,
-} from "../../../lib/document-seo-geo";
+  filterApplicableFieldSets,
+  loadUnifiedMetaFieldSets,
+  resolveDocFieldSetState,
+  sanitizeFieldSetValues,
+  type MetaFieldSetDef,
+} from "../../../lib/meta-field-sets";
 
 /**
- * Update document metadata (rename, category, tags, SEO/GEO, pin, order).
+ * Update document metadata (rename, category, tags, field sets, pin, order).
  */
 export async function onRequestPatch(context: PagesContext<"id">): Promise<Response> {
   const { request, env, params } = context;
@@ -32,10 +33,12 @@ export async function onRequestPatch(context: PagesContext<"id">): Promise<Respo
       pinned?: boolean;
       pinnedAt?: number;
       order?: number;
+      fieldSetEnabled?: Record<string, boolean>;
+      fieldSetValues?: Record<string, Record<string, unknown>>;
       seoEnabled?: boolean;
       geoEnabled?: boolean;
-      seo?: DocumentSeoMeta | null;
-      geo?: DocumentGeoMeta | null;
+      seo?: Record<string, unknown> | null;
+      geo?: Record<string, unknown> | null;
     };
 
     const metadata = await loadMetadata(env);
@@ -43,6 +46,10 @@ export async function onRequestPatch(context: PagesContext<"id">): Promise<Respo
     if (!doc) {
       return errorResponse("Document not found", 404);
     }
+
+    const allSets = loadUnifiedMetaFieldSets(metadata);
+    const categories = metadata.categories || [];
+    const applicable = filterApplicableFieldSets(allSets, doc, categories);
 
     if (env.DB) {
       const { getEnterpriseSession } = await import("../../../lib/rbac");
@@ -94,41 +101,93 @@ export async function onRequestPatch(context: PagesContext<"id">): Promise<Respo
       doc.tags = nextTags;
     }
 
-    if (typeof body.seoEnabled === "boolean") {
-      if (Boolean(doc.seoEnabled) !== body.seoEnabled) publicMetaChanged = true;
-      if (body.seoEnabled) {
-        doc.seoEnabled = true;
-      } else {
-        delete doc.seoEnabled;
+    const { enabled: prevEnabled, values: prevValues } =
+      resolveDocFieldSetState(doc);
+
+    let nextEnabled = { ...prevEnabled };
+    let nextValues: Record<string, Record<string, unknown>> = {
+      ...prevValues,
+    };
+
+    if (body.fieldSetEnabled && typeof body.fieldSetEnabled === "object") {
+      for (const [key, val] of Object.entries(body.fieldSetEnabled)) {
+        nextEnabled[key] = Boolean(val);
       }
     }
 
+    if (typeof body.seoEnabled === "boolean") {
+      nextEnabled.seo = body.seoEnabled;
+    }
     if (typeof body.geoEnabled === "boolean") {
-      if (Boolean(doc.geoEnabled) !== body.geoEnabled) publicMetaChanged = true;
-      if (body.geoEnabled) {
-        doc.geoEnabled = true;
-      } else {
-        delete doc.geoEnabled;
+      nextEnabled.geo = body.geoEnabled;
+    }
+
+    if (body.fieldSetValues && typeof body.fieldSetValues === "object") {
+      for (const [key, raw] of Object.entries(body.fieldSetValues)) {
+        const def = allSets.find((s) => s.key === key);
+        if (!def) {
+          if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+            nextValues[key] = raw as Record<string, unknown>;
+          }
+          continue;
+        }
+        const cleaned = sanitizeFieldSetValues(def, raw);
+        if (cleaned) nextValues[key] = cleaned;
+        else delete nextValues[key];
       }
     }
 
     if ("seo" in body) {
-      const cleaned = body.seo ? sanitizeSeoMeta(body.seo) : null;
-      const prev = JSON.stringify(doc.seo || null);
-      const next = JSON.stringify(cleaned);
-      if (prev !== next) publicMetaChanged = true;
-      if (cleaned) doc.seo = cleaned;
-      else delete doc.seo;
+      const def = allSets.find((s) => s.key === "seo");
+      if (def) {
+        const cleaned = body.seo ? sanitizeFieldSetValues(def, body.seo) : null;
+        if (cleaned) nextValues.seo = cleaned;
+        else delete nextValues.seo;
+      }
+    }
+    if ("geo" in body) {
+      const def = allSets.find((s) => s.key === "geo");
+      if (def) {
+        const cleaned = body.geo ? sanitizeFieldSetValues(def, body.geo) : null;
+        if (cleaned) nextValues.geo = cleaned;
+        else delete nextValues.geo;
+      }
     }
 
-    if ("geo" in body) {
-      const cleaned = body.geo ? sanitizeGeoMeta(body.geo) : null;
-      const prev = JSON.stringify(doc.geo || null);
-      const next = JSON.stringify(cleaned);
-      if (prev !== next) publicMetaChanged = true;
-      if (cleaned) doc.geo = cleaned;
-      else delete doc.geo;
+    // Persist explicit enable flags (including false) for known / applicable keys
+    const applicableKeys = new Set(applicable.map((s) => s.key));
+    const enabledOut: Record<string, boolean> = {};
+    for (const [key, val] of Object.entries(nextEnabled)) {
+      if (applicableKeys.has(key) || key in nextValues) {
+        enabledOut[key] = Boolean(val);
+      }
     }
+
+    const valuesOut: Record<string, Record<string, unknown>> = {};
+    for (const [key, val] of Object.entries(nextValues)) {
+      if (!val || typeof val !== "object") continue;
+      const def = allSets.find((s) => s.key === key);
+      if (def) {
+        const cleaned = sanitizeFieldSetValues(def, val);
+        if (cleaned) valuesOut[key] = cleaned;
+      } else {
+        valuesOut[key] = val as Record<string, unknown>;
+      }
+    }
+
+    if (
+      JSON.stringify(prevEnabled) !== JSON.stringify(enabledOut) ||
+      JSON.stringify(prevValues) !== JSON.stringify(valuesOut)
+    ) {
+      publicMetaChanged = true;
+    }
+
+    doc.fieldSetEnabled =
+      Object.keys(enabledOut).length > 0 ? enabledOut : undefined;
+    doc.fieldSetValues =
+      Object.keys(valuesOut).length > 0 ? valuesOut : undefined;
+
+    syncLegacySeoGeo(doc, allSets, enabledOut, valuesOut);
 
     if ("pinned" in body) {
       doc.pinned = Boolean(body.pinned);
@@ -149,8 +208,40 @@ export async function onRequestPatch(context: PagesContext<"id">): Promise<Respo
     return jsonResponse({
       success: true,
       document: doc,
+      metaFieldSets: allSets,
     });
   } catch (err) {
     return errorResponse("Failed to update metadata: " + String(err), 500);
+  }
+}
+
+function syncLegacySeoGeo(
+  doc: {
+    seoEnabled?: boolean;
+    geoEnabled?: boolean;
+    seo?: Record<string, unknown>;
+    geo?: Record<string, unknown>;
+  },
+  fieldSets: MetaFieldSetDef[],
+  enabled: Record<string, boolean>,
+  values: Record<string, Record<string, unknown>>
+) {
+  const seoDef = fieldSets.find((s) => s.key === "seo");
+  const geoDef = fieldSets.find((s) => s.key === "geo");
+
+  if (enabled.seo !== false && values.seo && seoDef) {
+    doc.seoEnabled = true;
+    doc.seo = values.seo as typeof doc.seo;
+  } else {
+    delete doc.seoEnabled;
+    delete doc.seo;
+  }
+
+  if (enabled.geo !== false && values.geo && geoDef) {
+    doc.geoEnabled = true;
+    doc.geo = values.geo as typeof doc.geo;
+  } else {
+    delete doc.geoEnabled;
+    delete doc.geo;
   }
 }

@@ -1,0 +1,62 @@
+/**
+ * Mantine / BlockNote styles are imported by note-editor and land AFTER app
+ * globals, which pollutes body/button/input site-wide. Restore app chrome and
+ * confine Mantine tokens to .note-editor-root.
+ */
+
+/* Reclaim document chrome from @mantine/core/styles.css body rules */
+html body {
+  margin: 0;
+  font-family:
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif !important;
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+}
+
+/*
+ * Mantine sets `button, input, textarea, select { font: inherit }` which
+ * fights utility classes after its stylesheet loads. Prefer family-only inherit
+ * so Tailwind text-* / leading-* on chrome controls keep working.
+ */
+html body button,
+html body input,
+html body textarea,
+html body select {
+  font-family: inherit;
+  text-transform: none;
+}
+
+/* Scope editor typography to the note surface only */
+.note-editor-root {
+  font-family: var(--mantine-font-family, inherit);
+  font-size: var(--mantine-font-size-md, 1rem);
+  line-height: var(--mantine-line-height, 1.55);
+  color: var(--mantine-color-text, var(--foreground));
+  -webkit-font-smoothing: var(--mantine-webkit-font-smoothing, antialiased);
+}
+
+.note-editor-root button:not(.note-chrome-btn),
+.note-editor-root input,
+.note-editor-root textarea,
+.note-editor-root select {
+  font: inherit;
+}
+
+/* Keep editor chrome controls on app scale, not Mantine md text */
+.note-editor-root .note-chrome-btn {
+  font-family:
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  font-weight: 500 !important;
+}

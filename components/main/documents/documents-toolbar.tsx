@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, Upload, X, Tag, Shield } from "lucide-react";
+import { Search, Upload, X, Tag, Shield, Database } from "lucide-react";
 import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,7 @@ interface DocumentsToolbarProps {
   selectedTag: string | null;
   onTagChange: (tag: string | null) => void;
   onOpenUpload: () => void;
+  onOpenMetaDatasets?: () => void;
   totalCount: number;
   onConfigureTagPermissions?: (tag: string) => void;
 }
@@ -35,6 +36,7 @@ export function DocumentsToolbar({
   selectedTag,
   onTagChange,
   onOpenUpload,
+  onOpenMetaDatasets,
   totalCount,
   onConfigureTagPermissions,
 }: DocumentsToolbarProps) {
@@ -68,6 +70,16 @@ export function DocumentsToolbar({
         </div>
 
         <div className="flex items-center gap-2">
+          {onOpenMetaDatasets && (
+            <button
+              type="button"
+              onClick={onOpenMetaDatasets}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-background text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              <Database className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <span>{t({ id: "MetaDatasetsShort", message: "Datasets" })}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenUpload}

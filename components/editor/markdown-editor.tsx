@@ -389,21 +389,21 @@ export function MarkdownEditor({
       onPaste={handlePaste}
       className="w-full h-full relative overflow-hidden bg-background text-foreground vditor-host-wrapper"
     >
-      {/* 顶部工具栏右侧：以独立图标形式平铺展示 4 种模式切换 (所见即所得、即时渲染、分屏联动、只读预览) */}
-      <div className="absolute right-3 top-[6px] z-20 flex items-center bg-muted/80 p-0.5 rounded-lg border border-border/70 shadow-2xs backdrop-blur-xs">
+      {/* Align with Vditor toolbar row: compact text mode switch */}
+      <div className="absolute right-2 top-1 z-20 flex h-6 items-center gap-0.5 rounded-md border border-border/60 bg-card/90 p-0.5 shadow-2xs backdrop-blur-xs">
         <button
           type="button"
           onClick={() => switchMode("wysiwyg")}
           className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer",
+            "inline-flex h-5 items-center gap-0.5 rounded px-1 text-[10px] font-medium leading-none transition-colors cursor-pointer",
             activeMode === "wysiwyg"
-              ? "bg-background text-foreground shadow-xs font-semibold"
+              ? "bg-muted text-foreground"
               : "text-muted-foreground hover:text-foreground"
           )}
           title={t({ id: "ModeWYSIWYG", message: "WYSIWYG" })}
           aria-label={t({ id: "ModeWYSIWYG", message: "WYSIWYG" })}
         >
-          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+          <Sparkles className="h-3 w-3 shrink-0 text-amber-500" />
           <span className="hidden md:inline">{t({ id: "ModeWYSIWYG", message: "WYSIWYG" })}</span>
         </button>
 
@@ -411,15 +411,15 @@ export function MarkdownEditor({
           type="button"
           onClick={() => switchMode("ir")}
           className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer",
+            "inline-flex h-5 items-center gap-0.5 rounded px-1 text-[10px] font-medium leading-none transition-colors cursor-pointer",
             activeMode === "ir"
-              ? "bg-background text-foreground shadow-xs font-semibold"
+              ? "bg-muted text-foreground"
               : "text-muted-foreground hover:text-foreground"
           )}
           title={t({ id: "ModeIR", message: "Instant Rendering" })}
           aria-label={t({ id: "ModeIR", message: "Instant Rendering" })}
         >
-          <Zap className="w-3.5 h-3.5 text-primary" />
+          <Zap className="h-3 w-3 shrink-0 text-primary" />
           <span className="hidden md:inline">{t({ id: "ModeIR", message: "Instant Rendering" })}</span>
         </button>
 
@@ -427,15 +427,15 @@ export function MarkdownEditor({
           type="button"
           onClick={() => switchMode("sv")}
           className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer",
+            "inline-flex h-5 items-center gap-0.5 rounded px-1 text-[10px] font-medium leading-none transition-colors cursor-pointer",
             activeMode === "sv"
-              ? "bg-background text-foreground shadow-xs font-semibold"
+              ? "bg-muted text-foreground"
               : "text-muted-foreground hover:text-foreground"
           )}
           title={t({ id: "ModeSplit", message: "Split View" })}
           aria-label={t({ id: "ModeSplit", message: "Split View" })}
         >
-          <Columns className="w-3.5 h-3.5 text-primary" />
+          <Columns className="h-3 w-3 shrink-0 text-primary" />
           <span className="hidden md:inline">{t({ id: "ModeSplit", message: "Split View" })}</span>
         </button>
 
@@ -443,15 +443,15 @@ export function MarkdownEditor({
           type="button"
           onClick={() => switchMode("preview")}
           className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer",
+            "inline-flex h-5 items-center gap-0.5 rounded px-1 text-[10px] font-medium leading-none transition-colors cursor-pointer",
             activeMode === "preview"
-              ? "bg-background text-foreground shadow-xs font-semibold"
+              ? "bg-muted text-foreground"
               : "text-muted-foreground hover:text-foreground"
           )}
           title={t({ id: "ModePreview", message: "Preview" })}
           aria-label={t({ id: "ModePreview", message: "Preview" })}
         >
-          <Eye className="w-3.5 h-3.5 text-emerald-500" />
+          <Eye className="h-3 w-3 shrink-0 text-emerald-500" />
           <span className="hidden md:inline">{t({ id: "ModePreview", message: "Preview" })}</span>
         </button>
       </div>

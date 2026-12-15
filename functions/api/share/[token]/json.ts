@@ -8,7 +8,10 @@ import {
   SHARE_API_CORS_HEADERS,
 } from "../../../utils";
 import { resolveShareCdn } from "../../../lib/share-cdn";
-import { buildShareSeoGeoFields } from "../../../lib/document-seo-geo";
+import {
+  buildShareFieldSetFields,
+  loadUnifiedMetaFieldSets,
+} from "../../../lib/meta-field-sets";
 
 const INLINE_TYPES = new Set<DocumentType>(["note", "table", "md", "code"]);
 
@@ -102,6 +105,8 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
     });
   }
 
+  const fieldSets = loadUnifiedMetaFieldSets(metadata);
+  const categories = metadata.categories || [];
   const base = {
     schemaVersion: 1 as const,
     type: doc.type,
@@ -111,7 +116,7 @@ export async function onRequestGet(context: PagesContext<"token">): Promise<Resp
     shareExpiresAt: doc.shareExpiresAt ?? null,
     apiCacheVersion: cacheVersion,
     tags: Array.isArray(doc.tags) ? doc.tags : [],
-    ...buildShareSeoGeoFields(doc),
+    ...buildShareFieldSetFields(doc, fieldSets, categories),
   };
 
   let body: Record<string, unknown>;

@@ -105,21 +105,57 @@ export interface DocumentMeta {
   pinnedAt?: number;
   tags?: string[];
   order?: number;
-  /** When true, API share may include sanitized `seo`. */
+  /** Per field-set key: include in API share when true. */
+  fieldSetEnabled?: Record<string, boolean>;
+  /** Per field-set key: filled values (schema from that document type's templates). */
+  fieldSetValues?: Record<string, Record<string, unknown>>;
+  /** @deprecated Prefer fieldSetEnabled.seo — kept for migration. */
   seoEnabled?: boolean;
-  /** When true, API share may include sanitized `geo` (AEO). */
+  /** @deprecated Prefer fieldSetEnabled.geo — kept for migration. */
   geoEnabled?: boolean;
+  /** @deprecated Prefer fieldSetValues.seo — kept for migration. */
   seo?: {
     title?: string;
     description?: string;
     ogImage?: string;
     canonical?: string;
   };
+  /** @deprecated Prefer fieldSetValues.geo — kept for migration. */
   geo?: {
     summary?: string;
     entity?: string;
     faq?: Array<{ question: string; answer: string }>;
   };
+}
+
+export interface MetaFieldOption {
+  label: string;
+  value: string;
+}
+
+export type MetaFieldType =
+  | "text"
+  | "textarea"
+  | "radio"
+  | "checkbox"
+  | "select"
+  | "multiSelect"
+  | "array";
+
+export interface MetaFieldDef {
+  key: string;
+  name: string;
+  type: MetaFieldType;
+  options?: MetaFieldOption[];
+  itemFields?: MetaFieldDef[];
+}
+
+export interface MetaFieldSetDef {
+  key: string;
+  name: string;
+  fields: MetaFieldDef[];
+  applyToTypes?: string[];
+  applyToCategoryIds?: string[];
 }
 
 export interface PaginationInfo {
@@ -132,6 +168,10 @@ export interface PaginationInfo {
 export interface MetadataIndex {
   categories: Category[];
   documents: DocumentMeta[];
+  /** Unified field-set catalog (definition + apply rules). */
+  metaFieldSets?: MetaFieldSetDef[];
+  /** @deprecated Cleared on next template save. */
+  metaFieldSetsByType?: Record<string, MetaFieldSetDef[]>;
 }
 
 export interface Env {

@@ -165,6 +165,16 @@ export async function loadMetadataWithEtag(
       metadata: {
         categories: Array.isArray(data.categories) ? data.categories : [],
         documents: Array.isArray(data.documents) ? data.documents : [],
+        // Must preserve field-set catalog — previously stripped on every load,
+        // so PUT appeared to succeed while GET always returned defaults only.
+        metaFieldSets: Array.isArray(data.metaFieldSets)
+          ? data.metaFieldSets
+          : undefined,
+        metaFieldSetsByType:
+          data.metaFieldSetsByType &&
+          typeof data.metaFieldSetsByType === "object"
+            ? data.metaFieldSetsByType
+            : undefined,
       },
       etag: object.httpEtag || object.etag || null,
     };
