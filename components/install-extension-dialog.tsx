@@ -41,7 +41,7 @@ export default function InstallExtensionDialog({
       <div className="w-[400px] bg-popover rounded-2xl shadow-2xl ring-1 ring-foreground/10 overflow-hidden">
         <div className="px-8 pt-8 pb-4 flex flex-col items-center">
           <Image
-            src="/logo.svg"
+            src="/logo.png"
             alt="CIZHENYU Office"
             width={56}
             height={56}

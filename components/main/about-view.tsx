@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { ShieldCheck, Cloud, Lock, Sparkles, Heart, FileCheck } from "lucide-react";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useExtracted } from "@/hooks/use-i18n";
-import { Logo } from "../svg";
 
 export function AboutView() {
   const t = useExtracted();
@@ -14,8 +14,15 @@ export function AboutView() {
     <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500 py-6">
       {/* 头部品牌展示 */}
       <div className="text-center space-y-4">
-        <div className="inline-flex items-center justify-center w-20 h-20 bg-primary/10 rounded-3xl mb-4 shadow-sm">
-          <Logo className="w-12 h-12" />
+        <div className="inline-flex items-center justify-center mb-4">
+          <Image
+            src="/logo.png"
+            alt="CIZHENYU Office"
+            width={80}
+            height={80}
+            className="w-20 h-20"
+            priority
+          />
         </div>
         <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
           CIZHENYU OFFICE

@@ -38,7 +38,7 @@ export function MediaShareView({
       <header className="h-14 border-b border-white/10 bg-slate-900/80 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between z-30 shrink-0 sticky top-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center justify-center shrink-0">
-            <Image width={32} height={32} src="/logo.svg" className="w-8 h-8" alt="Logo" />
+            <Image width={32} height={32} src="/logo.png" className="w-8 h-8" alt="Logo" />
           </div>
           <div className="flex items-center gap-2 min-w-0">
             <span className="hidden sm:inline-block font-extrabold text-sm tracking-wide text-white">
