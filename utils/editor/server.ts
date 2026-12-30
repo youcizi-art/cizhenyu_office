@@ -1,3 +1,4 @@
+import { OFFICE_KERNEL } from "@/functions/lib/office-kernel";
 import { converter } from "./x2t";
 import { MockSocket } from "./socket";
 import { User, Participant, AscSaveTypes, ServerOptions } from "./types";
@@ -36,8 +37,8 @@ export class EditorServer {
     name: "Me",
   };
   private client = {
-    buildVersion: "9.3.0",
-    buildNumber: 8,
+    buildVersion: OFFICE_KERNEL.buildVersion,
+    buildNumber: OFFICE_KERNEL.buildNumber,
   };
   private participants: Participant[] = [];
   private syncChangesIndex = 0;
@@ -333,8 +334,8 @@ export class EditorServer {
           //   changes: changes,
           //   changesIndex: 0,
           indexUser: 1,
-          buildVersion: client.buildVersion || "9.3.0",
-          buildNumber: client.buildNumber || 9,
+          buildVersion: client.buildVersion || OFFICE_KERNEL.buildVersion,
+          buildNumber: client.buildNumber || OFFICE_KERNEL.buildNumber,
           licenseType: 3,
           editorType: 2,
           mode: "edit",

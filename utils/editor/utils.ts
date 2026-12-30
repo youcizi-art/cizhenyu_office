@@ -1,3 +1,4 @@
+import { OFFICE_KERNEL_ROOT } from "@/functions/lib/office-kernel";
 import { DocumentType } from "./types";
 
 export function getFileExt(name: string) {
@@ -99,6 +100,7 @@ export function getNewUrl(type: string) {
   return `/editor?new=${type}`;
 }
 
-export const APP_ROOT = process.env.NEXT_PUBLIC_APP_ROOT || "/v9.3.0.24-1";
+/** Public URL prefix for the pinned OnlyOffice static tree under `public/`. */
+export const APP_ROOT = process.env.NEXT_PUBLIC_APP_ROOT || OFFICE_KERNEL_ROOT;
 export const PRELOAD_HTML = "/web-apps/apps/api/documents/preload.html";
 export const API_JS = "/web-apps/apps/api/documents/api.js";

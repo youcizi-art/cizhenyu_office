@@ -1,6 +1,10 @@
 import fs from "fs";
+import { OFFICE_KERNEL } from "./office-kernel.mjs";
 
-const content = fs.readFileSync("./public/v9.3.0.24-1/sdkjs/common/AllFonts.js", "utf8");
+const content = fs.readFileSync(
+  `./public/${OFFICE_KERNEL.dir}/sdkjs/common/AllFonts.js`,
+  "utf8",
+);
 const match = content.match(/window\["__fonts_files"\]\s*=\s*\[([\s\S]*?)\];/);
 if (match) {
   const list = JSON.parse("[" + match[1] + "]");

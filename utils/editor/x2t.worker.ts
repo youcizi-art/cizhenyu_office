@@ -12,8 +12,7 @@ import { AvsFileType, X2tConvertParams, X2tConvertResult } from "./types";
 /* eslint-disable no-restricted-globals */
 
 // Base URL for x2t files - hardcoded since blob URL workers can't determine origin
-const BASE_URL = self.location.origin + "/x2t-1/";
-// const BASE_URL = self.location.origin + "/wasm/x2t/";
+const BASE_URL = self.location.origin + "/x2t-3/";
 
 let x2t: any = null;
 let initPromise: Promise<void> | null = null;
