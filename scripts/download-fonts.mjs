@@ -1,11 +1,13 @@
 import fs from "fs";
 import path from "path";
+import { OFFICE_KERNEL } from "./office-kernel.mjs";
 
-const UPSTREAM = "https://office-editor.ziziyi.com";
+const UPSTREAM = OFFICE_KERNEL.upstreamOrigin;
+const KERNEL_DIR = OFFICE_KERNEL.dir;
 const PUBLIC_DIR = path.resolve("./public");
 
 // 1. 读取 AllFonts.js 获取所有字体文件 ID
-const allFontsFile = path.join(PUBLIC_DIR, "v9.3.0.24-1/sdkjs/common/AllFonts.js");
+const allFontsFile = path.join(PUBLIC_DIR, `${KERNEL_DIR}/sdkjs/common/AllFonts.js`);
 const content = fs.readFileSync(allFontsFile, "utf8");
 const match = content.match(/window\["__fonts_files"\]\s*=\s*\[([\s\S]*?)\];/);
 
@@ -19,9 +21,9 @@ console.log(`共发现 ${fontIds.length} 个字体文件需要同步`);
 
 // 待下载列表（相对路径）
 const tasks = [
-  "v9.3.0.24-1/sdkjs/common/Images/fonts_thumbnail_ea.png.bin",
-  "v9.3.0.24-1/sdkjs/common/Images/fonts_thumbnail.png.bin",
-  ...fontIds.map((id) => `v9.3.0.24-1/fonts/${id}`),
+  `${KERNEL_DIR}/sdkjs/common/Images/fonts_thumbnail_ea.png.bin`,
+  `${KERNEL_DIR}/sdkjs/common/Images/fonts_thumbnail.png.bin`,
+  ...fontIds.map((id) => `${KERNEL_DIR}/fonts/${id}`),
 ];
 
 console.log(`总共待处理资源项: ${tasks.length}`);

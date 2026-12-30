@@ -1,7 +1,9 @@
 import fs from "fs";
 import path from "path";
+import { OFFICE_KERNEL } from "./office-kernel.mjs";
 
-const UPSTREAM = "https://office-editor.ziziyi.com";
+const UPSTREAM = OFFICE_KERNEL.upstreamOrigin;
+const KERNEL_DIR = OFFICE_KERNEL.dir;
 const PUBLIC_DIR = path.resolve("./public");
 
 const editors = ["documenteditor", "spreadsheeteditor", "presentationeditor", "pdfeditor", "visioeditor"];
@@ -11,7 +13,7 @@ const allModules = new Set();
 
 for (const ed of editors) {
   for (const v of variants) {
-    const appPath = path.join(PUBLIC_DIR, `v9.3.0.24-1/web-apps/apps/${ed}/${v}/app.js`);
+    const appPath = path.join(PUBLIC_DIR, `${KERNEL_DIR}/web-apps/apps/${ed}/${v}/app.js`);
     if (!fs.existsSync(appPath)) continue;
     const content = fs.readFileSync(appPath, "utf8");
 
@@ -35,7 +37,7 @@ console.log(`在所有 app.js 中发现潜在模块名: ${allModules.size} 个`)
 async function checkAndDownload() {
   const missing = [];
   for (const mod of allModules) {
-    const relFile = `v9.3.0.24-1/web-apps/apps/${mod}.js`;
+    const relFile = `${KERNEL_DIR}/web-apps/apps/${mod}.js`;
     const localFile = path.join(PUBLIC_DIR, relFile);
     if (!fs.existsSync(localFile)) {
       missing.push(relFile);

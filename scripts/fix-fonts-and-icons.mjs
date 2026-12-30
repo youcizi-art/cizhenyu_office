@@ -1,8 +1,13 @@
 import fs from "fs";
 import path from "path";
+import { OFFICE_KERNEL } from "./office-kernel.mjs";
+
+const KERNEL_DIR = OFFICE_KERNEL.dir;
 
 // 1. 生成 doc-formats 占位 SVG
-const svgDir = path.resolve("./public/v9.3.0.24-1/web-apps/apps/common/main/resources/img/doc-formats");
+const svgDir = path.resolve(
+  `./public/${KERNEL_DIR}/web-apps/apps/common/main/resources/img/doc-formats`,
+);
 fs.mkdirSync(svgDir, { recursive: true });
 const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" style="display:none"></svg>`;
 const scales = ["", "@1.25x", "@1.5x", "@1.75x", "@2x", "@2.5x"];
@@ -32,5 +37,5 @@ function patchHtmls(dir) {
     }
   }
 }
-patchHtmls(path.resolve("./public/v9.3.0.24-1"));
+patchHtmls(path.resolve(`./public/${KERNEL_DIR}`));
 console.log("SVG generation and HTML patching complete!");

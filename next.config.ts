@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/x2t/x2t.wasm",
+        source: "/x2t-3/x2t.wasm",
         headers: [
           {
             key: "Content-Encoding",
