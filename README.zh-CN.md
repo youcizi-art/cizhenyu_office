@@ -99,7 +99,7 @@
 - **双引擎存储模式**:
   - **原生 R2 引擎**: 零数据库依赖，直接利用 R2 持久化存储二进制流与目录元数据，开箱即用；
   - **Cloudflare D1 关系型数据库扩展**: 提供现成的 `d1/schema.sql` 迁移建表脚本，针对百万级企业资产管理可直接启用 D1 引擎执行原生 SQL 高性能查询；
-- **双轨访问口令体系**: 支持 `.env.local` 本地构建期注入密钥（100% 免疫平台环境变量丢失）与 Pages 运行时环境变量双保险。
+- **双轨访问口令体系**: 支持 `.env` 本地构建期注入密钥（100% 免疫平台环境变量丢失）与 Pages 运行时环境变量双保险。
 
 ---
 
@@ -125,7 +125,7 @@
 | :--- | :--- | :---: | :--- | :--- |
 | **R2 存储桶绑定**<br>`(R2 Bucket Binding)` | **`DOCUMENTS_BUCKET`** | **必填** | `office-ycz-me` | 绑定 Cloudflare R2 存储桶。后端 Functions 通过此绑定持久化存储文档数据与目录索引。 |
 | **D1 数据库绑定**<br>`(D1 Database Binding)` | **`DB`** | 选填 | `office-d1` | 绑定 Cloudflare D1 数据库执行 SQL 查询。若未绑定，系统平滑自动使用 R2 索引引擎。 |
-| **构建期访问密钥**<br>`(.env / Build Env)` | **`NEXT_PUBLIC_ACCESS_KEY`**<br>*(推荐方案)* | 选填 | `MySecretPassword2026!` | **最稳妥的访问密钥**。<br>• 写入根目录 `.env.local` 文件；<br>• 在静态构建期打入代码，**100% 免疫任何平台运行时环境变量丢失的问题**；<br>• 本地已加入 `.gitignore`，安全不泄露。 |
+| **构建期访问密钥**<br>`(.env / Build Env)` | **`NEXT_PUBLIC_ACCESS_KEY`**<br>*(推荐方案)* | 选填 | `MySecretPassword2026!` | **最稳妥的访问密钥**。<br>• 写入根目录 `.env` 文件；<br>• 在静态构建期打入代码，**100% 免疫任何平台运行时环境变量丢失的问题**；<br>• 本地已加入 `.gitignore`，安全不泄露。 |
 | **运行时访问密钥**<br>`(Pages Functions Env)` | **`PASSWORD`**<br>*(或 `ACCESS_KEY`)* | 选填 | `MySecretPassword2026!` | Cloudflare Pages 后台设置的环境变量 / Secret。作为后端边缘鉴权的二次防护。 |
 
 ---
@@ -160,7 +160,7 @@
 
 #### 方案 B：通过 Wrangler CLI 命令行直接部署
 
-1. 本地创建 `.env.local` 并配置好 `NEXT_PUBLIC_ACCESS_KEY`，然后执行构建：
+1. 本地创建 `.env` 并配置好 `NEXT_PUBLIC_ACCESS_KEY`，然后执行构建：
    ```bash
    pnpm install
    pnpm run build
@@ -239,8 +239,8 @@ pnpm install
 
 ### 3. 配置本地密钥（可选）
 ```bash
-cp .env.example .env.local
-# 编辑 .env.local 写入 NEXT_PUBLIC_ACCESS_KEY
+cp .env.example .env
+# 编辑 .env 写入 NEXT_PUBLIC_ACCESS_KEY
 ```
 
 ### 4. 本地启动开发服务器
@@ -264,7 +264,7 @@ pnpm build
 
 ### 2. 设置了密码后，刷新页面依然不需要输入密码就能进？
 * **原因**：通过 Cloudflare Pages 控制台设置的 `PASSWORD` 为运行时变量，在纯静态导出模式下可能未被 Functions 正确捕获。
-* **解决方法**：在项目根目录创建 `.env.local` 写入 `NEXT_PUBLIC_ACCESS_KEY=你的密码`，然后重新执行 `pnpm build` 并部署；或者在 Cloudflare Pages 的构建环境变量中添加 `NEXT_PUBLIC_ACCESS_KEY` 并重新部署。
+* **解决方法**：在项目根目录创建 `.env` 写入 `NEXT_PUBLIC_ACCESS_KEY=你的密码`，然后重新执行 `pnpm build` 并部署；或者在 Cloudflare Pages 的构建环境变量中添加 `NEXT_PUBLIC_ACCESS_KEY` 并重新部署。
 
 ### 3. Markdown 分享页在长文档下能否流畅定位章节？
 * **特性**：系统采用了独立的视窗浮动目录（Sticky TOC）与安全的相对位置微调算法，彻底杜绝了旧版页面向下滚动时被强制回滚的问题。点击目录项将自动平滑定位并留出顶部导航的安全距离。

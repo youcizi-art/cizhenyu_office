@@ -99,7 +99,7 @@ Built on the **Cloudflare Pages + Functions + R2 + D1** ecosystem, the applicati
 - **Dual-Engine Persistence**:
   - **Native R2 Engine**: Zero external database dependency, directly persisting document binaries and JSON metadata indexes in R2.
   - **Cloudflare D1 SQL Extension**: Comes with `./d1/schema.sql` ready to migrate onto Cloudflare D1 for large-scale relational queries.
-- **Dual-Channel Access Keys**: Protection via `.env.local` build-time injection (100% immune to runtime variable loss) alongside Cloudflare environment variables.
+- **Dual-Channel Access Keys**: Protection via `.env` build-time injection (100% immune to runtime variable loss) alongside Cloudflare environment variables.
 
 ---
 
@@ -125,7 +125,7 @@ Built on the **Cloudflare Pages + Functions + R2 + D1** ecosystem, the applicati
 | :--- | :--- | :---: | :--- | :--- |
 | **R2 Bucket Binding** | **`DOCUMENTS_BUCKET`** | **Yes** | `office-ycz-me` | Cloudflare R2 bucket binding used by Functions to store document binaries and index data. |
 | **D1 Database Binding** | **`DB`** | No | `office-d1` | Cloudflare D1 binding to run native SQL queries. If unbound, R2 storage engine acts as fallback. |
-| **Build-Time Access Key** | **`NEXT_PUBLIC_ACCESS_KEY`**<br>*(Recommended)* | No | `MySecretKey2026!` | **Most reliable access secret**.<br>• Set inside `.env.local`;<br>• Injected during build time, **100% immune to runtime variable drops**;<br>• Automatically ignored by Git (`.gitignore`). |
+| **Build-Time Access Key** | **`NEXT_PUBLIC_ACCESS_KEY`**<br>*(Recommended)* | No | `MySecretKey2026!` | **Most reliable access secret**.<br>• Set inside `.env`;<br>• Injected during build time, **100% immune to runtime variable drops**;<br>• Automatically ignored by Git (`.gitignore`). |
 | **Runtime Access Key** | **`PASSWORD`**<br>*(or `ACCESS_KEY`)* | No | `MySecretKey2026!` | Cloudflare Pages runtime environment variable / Secret for secondary edge gatekeeping. |
 
 ---
@@ -160,7 +160,7 @@ Choose either of the two deployment methods:
 
 #### Option B: Deploy via Wrangler CLI
 
-1. Create `.env.local` locally with your `NEXT_PUBLIC_ACCESS_KEY`, then build:
+1. Create `.env` locally with your `NEXT_PUBLIC_ACCESS_KEY`, then build:
    ```bash
    pnpm install
    pnpm run build
@@ -220,7 +220,7 @@ Choose either of the two deployment methods:
 pnpm install
 
 # 2. Configure access key
-cp .env.example .env.local
+cp .env.example .env
 
 # 3. Start development server
 pnpm dev

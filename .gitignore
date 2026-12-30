@@ -31,8 +31,11 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files — keep `.env.example` tracked; everything else private
+.env
+.env.*
+!.env.example
+.env.production.local
 
 # vercel
 .vercel
@@ -44,7 +47,6 @@ next-env.d.ts
 *.local
 
 # Tencent Cloud EdgeOne
-.env
 .edgeone/*
 .tef_dist/*
   

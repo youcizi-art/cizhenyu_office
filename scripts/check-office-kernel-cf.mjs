@@ -31,6 +31,20 @@ const requiredRelPaths = [
   // Current CF-trimmed tree keeps the PDF wasm engine; sdk-all*.js may be absent.
   "sdkjs/pdf/src/engine/drawingfile.js",
   "sdkjs/pdf/src/engine/drawingfile.wasm",
+  // AMD boot chain for require(['app']) — missing these causes the
+  // "connection is too slow, some of the components could not be loaded" alert.
+  "web-apps/vendor/requirejs/require.js",
+  "web-apps/vendor/jquery/jquery.js",
+  "web-apps/vendor/underscore/underscore.js",
+  "web-apps/vendor/backbone/backbone.js",
+  "web-apps/vendor/requirejs-text/text.js",
+  "web-apps/apps/common/Gateway.js",
+  "web-apps/apps/common/locale.js",
+  "web-apps/apps/common/IrregularStack.js",
+  "web-apps/apps/common/main/lib/core/application.js",
+  "web-apps/apps/documenteditor/main/app.js",
+  "web-apps/apps/spreadsheeteditor/main/app.js",
+  "web-apps/apps/presentationeditor/main/app.js",
 ];
 
 const optionalRelPaths = [
