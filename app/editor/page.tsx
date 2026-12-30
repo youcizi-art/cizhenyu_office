@@ -481,6 +481,10 @@ function EditorWorkspace() {
           key: doc.key,
           title: doc.title,
           url: doc.url,
+          // OnlyOffice DocsAPI: when fileType is pdf and isForm is omitted, it
+          // routes to apps/common (PDF forms shell) which we do not ship — 404.
+          // Explicit false forces pdfeditor for regular PDFs.
+          ...(documentType === "pdf" ? { isForm: false as const } : {}),
           permissions: {
             edit: doc.fileType !== "pdf",
             chat: false,

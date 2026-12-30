@@ -357,6 +357,9 @@ async function main() {
 
   const pin = readApiPinHint();
   console.log("\nNext steps:");
+  console.log(
+    "  pnpm kernel:complete   # crawl AMD/vendor deps (required; sync alone is not enough)",
+  );
   if (pin?.version && pin?.build != null) {
     console.log(
       `  pnpm kernel:pin -- --dir ${dir} --version ${pin.version} --build ${pin.build} --upstream ${origin}`,
@@ -373,7 +376,7 @@ async function main() {
   console.log("  pnpm kernel:check");
   console.log("  pnpm build && pnpm deploy:preview");
   console.log(
-    "\nNote: baotlake GitHub only stores thin *-cf shells; this script pulls the full self-hosted tree from the asset CDN (same model as public/v9.3.0.24-1).",
+    "\nNote: baotlake GitHub only stores thin *-cf shells; this script pulls the full self-hosted tree from the asset CDN. Always run kernel:complete afterwards so require(['app']) modules (Gateway/backbone/…) are present.",
   );
 }
 

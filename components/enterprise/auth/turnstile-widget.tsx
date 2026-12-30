@@ -21,7 +21,11 @@ const SCRIPT_ID = "cf-turnstile-script";
 const SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad";
 
-/** Cloudflare test sitekey — always passes; override with NEXT_PUBLIC_TURNSTILE_SITE_KEY in production. */
+/**
+ * Turnstile sitekey.
+ * Production/preview builds inject a real key via `pnpm deploy` → prepare-deploy-env.
+ * Local fallback is Cloudflare's always-pass test sitekey.
+ */
 export const TURNSTILE_SITE_KEY =
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA";
 
