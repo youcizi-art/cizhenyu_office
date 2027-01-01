@@ -16,7 +16,8 @@
     "kernel:pin": "node scripts/pin-office-kernel.mjs",
     "kernel:extract": "node scripts/extract-office-kernel.mjs",
     "kernel:sync": "node scripts/sync-office-kernel-from-upstream.mjs",
-    "kernel:complete": "node scripts/complete-office-kernel.mjs"
+    "kernel:complete": "node scripts/complete-office-kernel.mjs",
+    "kernel:fill-images": "node scripts/fill-missing-kernel-images.mjs"
   },
   "dependencies": {
     "@blocknote/core": "^0.57.1",

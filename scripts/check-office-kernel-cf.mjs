@@ -45,6 +45,12 @@ const requiredRelPaths = [
   "web-apps/apps/documenteditor/main/app.js",
   "web-apps/apps/spreadsheeteditor/main/app.js",
   "web-apps/apps/presentationeditor/main/app.js",
+  "sdkjs/common/Images/placeholders/image.png",
+  "sdkjs/common/Images/placeholders/smartart.png",
+  "sdkjs/common/Images/placeholders/table.png",
+  "sdkjs/common/Images/placeholders/chart.png",
+  "sdkjs/common/Images/fonts_thumbnail.png.bin",
+  "sdkjs/common/Images/fonts_thumbnail_ea.png.bin",
 ];
 
 const optionalRelPaths = [
