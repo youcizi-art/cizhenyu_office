@@ -7,6 +7,7 @@
   "MarkdownDownloaded": "Markdown document downloaded to local",
   "NoteDownloaded": "Smart Note downloaded to local",
   "TableDownloaded": "Data Table downloaded to local",
+  "OfficeSaveConvertFailed": "Failed to convert document for save: ",
   "DocSavedAsDocxSuccess": "Document upgraded and saved as .docx to Cloudflare R2",
   "LoadDocFailed": "Failed to load document: ",
   "DocConvertedToDocxNotice": "Legacy .doc format is automatically upgraded to modern .docx for editing and saving.",

@@ -98,6 +98,41 @@ for (const s of themeScales) {
 // Slide theme thumbnails / media often requested at runtime
 add("sdkjs/slide/themes/themes.js");
 
+// High-DPI SVG icon sheets (requested on retina / scaled displays)
+for (const editor of [
+  "documenteditor",
+  "spreadsheeteditor",
+  "presentationeditor",
+]) {
+  for (const name of ["iconshuge", "iconsbig", "iconssmall"]) {
+    add(`web-apps/apps/${editor}/main/resources/img/v2/${name}@2.5x.svg`);
+  }
+}
+add("web-apps/apps/common/main/resources/img/doc-formats/formats@2.5x.svg");
+add("web-apps/apps/common/main/resources/alphabetletters/alphabetletters.json");
+add("web-apps/apps/common/main/resources/alphabetletters/qwertyletters.json");
+add(
+  "web-apps/apps/documenteditor/main/resources/numbering/numbering-lists.json",
+);
+add(
+  "web-apps/apps/documenteditor/main/resources/numbering/multilevel-lists.json",
+);
+add("web-apps/apps/common/main/resources/themes/themes.json");
+add("document_editor_service_worker.js");
+
+// Spreadsheet formula language packs (also requested at /resources/formula-lang/*)
+const formulaLangFiles = [
+  "zh.json",
+  "zh_desc.json",
+  "en.json",
+  "en_desc.json",
+];
+for (const name of formulaLangFiles) {
+  add(
+    `web-apps/apps/spreadsheeteditor/main/resources/formula-lang/${name}`,
+  );
+}
+
 async function download(rel) {
   const local = path.join(PUBLIC_DIR, rel);
   if (fs.existsSync(local) && fs.statSync(local).size > 10) {
@@ -113,6 +148,21 @@ async function download(rel) {
   fs.mkdirSync(path.dirname(local), { recursive: true });
   fs.writeFileSync(local, buf);
   return `downloaded:${buf.length}`;
+}
+
+function mirrorFormulaLangAliases() {
+  const srcDir = path.join(
+    PUBLIC_DIR,
+    KERNEL_DIR,
+    "web-apps/apps/spreadsheeteditor/main/resources/formula-lang",
+  );
+  const aliasDir = path.join(PUBLIC_DIR, "resources/formula-lang");
+  fs.mkdirSync(aliasDir, { recursive: true });
+  for (const name of formulaLangFiles) {
+    const from = path.join(srcDir, name);
+    if (!fs.existsSync(from)) continue;
+    fs.copyFileSync(from, path.join(aliasDir, name));
+  }
 }
 
 let ok = 0;
@@ -131,6 +181,7 @@ for (const rel of queue) {
   }
 }
 
+mirrorFormulaLangAliases();
 console.log(`Done. downloaded=${ok} exists=${exists} missed=${miss}`);
 const must = [
   `sdkjs/common/Images/placeholders/smartart.png`,

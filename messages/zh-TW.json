@@ -239,6 +239,7 @@
   "NoHeadings": "本文暫無標題大綱",
   "ToggleToc": "展開/折疊目錄",
   "SavedToR2Success": "Successfully saved to Cloudflare R2",
+  "OfficeSaveConvertFailed": "文件轉換失敗，無法儲存: ",
   "UntitledDocument": "Untitled Document",
   "FirstSaveFailed": "Save failed: ",
   "EditorStillLoading": "Editor is still loading, please wait...",

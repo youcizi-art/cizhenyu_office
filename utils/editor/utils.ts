@@ -97,7 +97,7 @@ export function getDocumentType(ext: string) {
 
 /** Returns the URL for creating a new document of the given type. */
 export function getNewUrl(type: string) {
-  return `/editor?new=${type}`;
+  return `/edit?new=${encodeURIComponent(type)}&_e=x2t5-only-20270102a`;
 }
 
 /** Public URL prefix for the pinned OnlyOffice static tree under `public/`. */

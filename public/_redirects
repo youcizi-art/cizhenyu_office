@@ -1,0 +1,3 @@
+# Escape stale Cloudflare HTML HITs on /editor (pre-x2t-5 shells).
+/editor /edit 302
+/editor/ /edit 302

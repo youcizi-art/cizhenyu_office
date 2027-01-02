@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { useExtracted } from "next-intl";
+import { openEditor } from "@/lib/client-asset-epoch";
 import {
   Files,
   FileText,
@@ -47,7 +47,6 @@ import { useDocumentDrag } from "./documents/use-document-drag";
 import { useDocumentsData } from "./documents/use-documents-data";
 
 export function DocumentsView() {
-  const router = useRouter();
   const t = useExtracted();
   usePageTitle(t({ id: "DocumentsPageTitle", message: "Documents — CIZHENYU Office" }));
 
@@ -242,7 +241,9 @@ export function DocumentsView() {
       // 其它文件打开详情弹窗，杜绝直接下载
       setFileDetailsDoc(targetDoc);
     } else {
-      router.push(`/editor?docId=${encodeURIComponent(targetDoc.id)}&type=${targetDoc.type}`);
+      openEditor(
+        `docId=${encodeURIComponent(targetDoc.id)}&type=${targetDoc.type}`,
+      );
     }
   };
 

@@ -186,6 +186,7 @@
   "CategoryCreated": "分类已创建",
   "CreateCategoryFailed": "创建分类失败: ",
   "SavedToR2Success": "已成功归档并保存到 Cloudflare R2",
+  "OfficeSaveConvertFailed": "文档转换失败，无法保存: ",
   "FirstSaveFailed": "首次保存失败: ",
   "LoadDocFailed": "加载云端文档失败: ",
   "EditorStillLoading": "编辑器仍在加载中，请稍候...",

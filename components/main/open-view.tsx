@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FolderOpen, Clock, Cloud, ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { useExtracted } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -21,6 +20,7 @@ import {
   type RecentFileRecord,
 } from "@/utils/recent-files";
 import { openLocalFile } from "@/lib/open-local-file";
+import { editorUrl, openEditor } from "@/lib/client-asset-epoch";
 import { toast } from "sonner";
 
 export function OpenView() {
@@ -34,7 +34,6 @@ export function OpenView() {
   const [recentFiles, setRecentFiles] = useState<RecentFileRecord[]>([]);
   const [isLocalLoading, setIsLocalLoading] = useState(true);
 
-  const router = useRouter();
   const server = useAppStore((state) => state.server);
 
   useEffect(() => {
@@ -133,7 +132,14 @@ export function OpenView() {
       );
       return;
     }
-    router.push(result.route);
+    if (result.route.startsWith("/edit") || result.route.startsWith("/editor")) {
+      const q = result.route.includes("?")
+        ? result.route.slice(result.route.indexOf("?") + 1)
+        : "";
+      openEditor(q);
+    } else {
+      window.location.assign(result.route);
+    }
   };
 
   const pickerAccept =
@@ -177,9 +183,9 @@ export function OpenView() {
           {newDocTypes.map(({ type, label }) => {
             const doc = getDocConfig(type);
             return (
-              <Link
+              <a
                 key={type}
-                href={`/editor?new=${type}`}
+                href={editorUrl(`new=${type}`)}
                 className={cn(
                   "flex-1 p-4 rounded-xl border transition-all duration-300 group flex flex-col justify-between",
                   "bg-card hover:shadow-md",
@@ -207,7 +213,7 @@ export function OpenView() {
                     {t({ id: "CreateBlankDocPrefix", message: "Create blank" })} {label}
                   </p>
                 </div>
-              </Link>
+              </a>
             );
           })}
         </div>
@@ -250,12 +256,12 @@ export function OpenView() {
             <p className="text-xs text-muted-foreground mb-4">
               {t({ id: "NoCloudDocsHint", message: "Edit documents and press Ctrl+S to save directly to Cloudflare R2" })}
             </p>
-            <Link
-              href="/editor?new=docx"
+            <a
+              href={editorUrl("new=docx")}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-medium rounded-lg shadow-sm hover:bg-primary/90 transition-all"
             >
               {t({ id: "NewWordDoc", message: "New Word Document" })}
-            </Link>
+            </a>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
@@ -264,7 +270,11 @@ export function OpenView() {
               return (
                 <div
                   key={doc.id}
-                  onClick={() => router.push(`/editor?docId=${encodeURIComponent(doc.id)}&type=${doc.type}`)}
+                  onClick={() =>
+                    openEditor(
+                      `docId=${encodeURIComponent(doc.id)}&type=${doc.type}`,
+                    )
+                  }
                   className="group relative flex flex-col justify-between p-4 rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all duration-200 cursor-pointer text-left"
                 >
                   <div className="flex items-start justify-between gap-2 mb-3">

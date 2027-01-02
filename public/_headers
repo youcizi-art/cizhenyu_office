@@ -1,8 +1,7 @@
-/x2t-3/x2t.wasm
-    Content-Encoding: br
-
+# x2t stays brotli on disk (<25 MiB). Do NOT set Content-Encoding: br —
+# Cloudflare re-wraps Accept-Encoding: gzip/br clients and the worker then
+# sees cf ff ff 7f instead of wasm magic. Worker decompresses with brotli/decompress.
 /x2t-*
-    Content-Encoding: br
     Cache-Control: public, max-age=31556952, immutable
 
 /v*/sdkjs/common/libfont/engine/fonts.wasm
@@ -15,14 +14,59 @@
 /v*/web-apps/*
     Cache-Control: public, max-age=31556952, immutable
 
-# nextjs
+# nextjs hashed assets
 /_next/static/*
     Cache-Control: public, max-age=31556952, immutable
+
+# HTML shells must not stick across deploys (stale chunk graphs).
+/
+    Cache-Control: no-store, no-cache, must-revalidate
+    CDN-Cache-Control: no-store
+    Cloudflare-CDN-Cache-Control: no-store
+/edit
+    Cache-Control: no-store, no-cache, must-revalidate
+    CDN-Cache-Control: no-store
+    Cloudflare-CDN-Cache-Control: no-store
+/edit/
+    Cache-Control: no-store, no-cache, must-revalidate
+    CDN-Cache-Control: no-store
+    Cloudflare-CDN-Cache-Control: no-store
+/editor
+    Cache-Control: no-store, no-cache, must-revalidate
+    CDN-Cache-Control: no-store
+    Cloudflare-CDN-Cache-Control: no-store
+/editor/
+    Cache-Control: no-store, no-cache, must-revalidate
+    CDN-Cache-Control: no-store
+    Cloudflare-CDN-Cache-Control: no-store
+/documents
+    Cache-Control: no-store, no-cache, must-revalidate
+    CDN-Cache-Control: no-store
+    Cloudflare-CDN-Cache-Control: no-store
+/documents/
+    Cache-Control: no-store, no-cache, must-revalidate
+    CDN-Cache-Control: no-store
+    Cloudflare-CDN-Cache-Control: no-store
+/*.html
+    Cache-Control: no-store, no-cache, must-revalidate
+    CDN-Cache-Control: no-store
+    Cloudflare-CDN-Cache-Control: no-store
+
+/sw.js
+    Cache-Control: no-cache, no-store, must-revalidate
+
 /*.txt
     Cache-Control: public, max-age=600
 /*.json
     Cache-Control: public, max-age=600
 
-# template files
 /files/*
+    Cache-Control: public, max-age=86400
+
+/share-render/*
+    Access-Control-Allow-Origin: *
+    Cache-Control: public, max-age=86400
+
+/vditor/*
+    Access-Control-Allow-Origin: *
     Cache-Control: public, max-age=86400

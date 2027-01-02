@@ -1,8 +1,9 @@
 /**
  * X2T Converter with Web Worker Support
  *
- * This module provides a main-thread proxy that delegates heavy conversion
- * operations to a Web Worker, preventing UI blocking.
+ * Main-thread proxy aligned with upstream baotlake/office-website:
+ * worker loads /x2t-5/ and brotli-decompresses in-worker (CF Content-Encoding
+ * is unsafe: Accept-Encoding: gzip/br can leave cf ff ff 7f bytes).
  */
 
 import { X2tConvertParams, X2tConvertResult } from "./types";
@@ -24,24 +25,19 @@ export class X2tConverter {
   private initPromise: Promise<void> | null = null;
   private messageId = 0;
   private pendingMessages = new Map<number, PendingMessage>();
+  private base: string;
 
-  constructor() {
-    // Auto-initialize worker on construction
+  constructor(base = "/x2t-5/") {
+    this.base = base.endsWith("/") ? base : `${base}/`;
     if (globalThis.Worker) {
       this.init();
     }
   }
 
-  /**
-   * Get next unique message ID
-   */
   private getNextId(): number {
     return ++this.messageId;
   }
 
-  /**
-   * Send message to worker and wait for response
-   */
   private sendMessage<T>(type: string, payload?: any): Promise<T> {
     return new Promise((resolve, reject) => {
       if (!this.worker) {
@@ -50,9 +46,24 @@ export class X2tConverter {
       }
 
       const id = this.getNextId();
-      this.pendingMessages.set(id, { resolve, reject });
+      const timeoutMs = type === "convert" ? 120_000 : 30_000;
+      const timer = setTimeout(() => {
+        if (!this.pendingMessages.has(id)) return;
+        this.pendingMessages.delete(id);
+        reject(new Error(`x2t worker timeout after ${timeoutMs}ms (${type})`));
+      }, timeoutMs);
 
-      // For convert messages, use Transferable if payload contains ArrayBuffer
+      this.pendingMessages.set(id, {
+        resolve: (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+
       if (type === "convert" && payload?.data instanceof ArrayBuffer) {
         this.worker.postMessage({ id, type, payload }, [payload.data]);
       } else {
@@ -61,13 +72,9 @@ export class X2tConverter {
     });
   }
 
-  /**
-   * Handle worker response messages
-   */
   private handleWorkerMessage = (event: MessageEvent<WorkerResponse>) => {
     const { id, type, payload, error } = event.data;
 
-    // Skip ready message
     if (type === "ready") {
       console.log("[X2tConverter] Worker ready");
       return;
@@ -79,28 +86,33 @@ export class X2tConverter {
     this.pendingMessages.delete(id);
 
     if (type === "error") {
-      pending.reject(new Error(error || "Unknown worker error"));
+      const message =
+        typeof error === "string"
+          ? error
+          : error != null
+            ? (() => {
+                try {
+                  return JSON.stringify(error);
+                } catch {
+                  return "Unknown worker error";
+                }
+              })()
+            : "Unknown worker error";
+      pending.reject(new Error(message));
     } else {
       pending.resolve(payload);
     }
   };
 
-  /**
-   * Handle worker errors
-   */
   private handleWorkerError = (error: ErrorEvent) => {
     console.error("[X2tConverter] Worker error:", error);
 
-    // Reject all pending messages
     for (const [id, pending] of this.pendingMessages) {
       pending.reject(new Error(`Worker error: ${error.message}`));
       this.pendingMessages.delete(id);
     }
   };
 
-  /**
-   * Initialize the worker (automatically called on construction)
-   */
   public init(): Promise<void> {
     if (this.initPromise) {
       return this.initPromise;
@@ -108,15 +120,15 @@ export class X2tConverter {
 
     this.initPromise = new Promise<void>((resolve, reject) => {
       try {
-        // Create worker using Next.js compatible syntax
-        // Worker auto-initializes x2t internally
         this.worker = new Worker(new URL("./x2t.worker.ts", import.meta.url));
-
-        // Set up message handlers
         this.worker.onmessage = this.handleWorkerMessage;
         this.worker.onerror = this.handleWorkerError;
-
-        console.log("[X2tConverter] Worker created");
+        // Upstream protocol: which x2t build folder to load
+        this.worker.postMessage({
+          type: "init",
+          payload: { base: this.base },
+        });
+        console.log("[X2tConverter] Worker created", this.base);
         resolve();
       } catch (err) {
         this.initPromise = null;
@@ -127,9 +139,6 @@ export class X2tConverter {
     return this.initPromise;
   }
 
-  /**
-   * Convert document from one format to another
-   */
   public async convert({
     data,
     fileFrom,
@@ -145,11 +154,10 @@ export class X2tConverter {
     const cloneMap = (map?: { [key: string]: Uint8Array }) => {
       if (!map) return undefined;
       return Object.fromEntries(
-        Object.entries(map).map(([key, value]) => [key, value.slice(0)])
+        Object.entries(map).map(([key, value]) => [key, value.slice(0)]),
       );
     };
 
-    // Clone ArrayBuffer since it will be transferred
     const dataClone = data.slice(0);
 
     const payload = {
@@ -165,12 +173,8 @@ export class X2tConverter {
     return this.sendMessage<X2tConvertResult>("convert", payload);
   }
 
-  /**
-   * Terminate the worker and release resources
-   */
   public terminate(): void {
     if (this.worker) {
-      // Reject all pending messages
       for (const [id, pending] of this.pendingMessages) {
         pending.reject(new Error("Worker terminated"));
         this.pendingMessages.delete(id);
@@ -183,13 +187,9 @@ export class X2tConverter {
     }
   }
 
-  /**
-   * Check if worker is initialized
-   */
   public get isInitialized(): boolean {
     return this.worker !== null && this.initPromise !== null;
   }
 }
 
-// Default converter instance
-export const converter = new X2tConverter();
+export const converter = new X2tConverter("/x2t-5/");

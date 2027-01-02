@@ -10,16 +10,15 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import React, { useState, PropsWithChildren } from "react";
-import { useRouter } from "next/navigation";
 import { useExtracted } from "next-intl";
 import { cn } from "@/lib/utils";
+import { openEditor } from "@/lib/client-asset-epoch";
 
 import { useAuth } from "@/components/auth-guard";
 import { ChangeAccessKeyModal } from "@/components/auth/change-access-key-modal";
 import { KeyRound, LogOut } from "lucide-react";
 
 export function Header({ children }: PropsWithChildren<{ className?: string }>) {
-  const router = useRouter();
   const t = useExtracted();
   const { requiresPassword, isAuthenticated, handleLogout } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -75,7 +74,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
         {quickActions.map((action) => (
           <button
             key={action.type}
-            onClick={() => router.push(`/editor?new=${action.type}`)}
+            onClick={() => openEditor(`new=${action.type}`)}
             className={cn(
               "p-2 rounded-lg transition-all duration-200 flex items-center justify-center cursor-pointer",
               action.color,

@@ -1,78 +1,236 @@
 /// <reference lib="webworker" />
 
+import { decompress as brotliDecompress } from "brotli/decompress";
 import { AvsFileType, X2tConvertParams, X2tConvertResult } from "./types";
 
 /**
  * X2T Converter Web Worker
  *
- * This worker handles CPU-intensive document conversion operations
- * off the main thread to prevent UI blocking.
+ * Cloudflare Pages + Content-Encoding: br is unsafe here: when the browser
+ * sends Accept-Encoding: gzip/br, CF may re-wrap the already-brotli on-disk
+ * file (or emit Content-Encoding: "br, br"). The bytes reaching the worker
+ * then start with cf ff ff 7f and WebAssembly.instantiate fails.
+ *
+ * Portable approach (all browsers):
+ * - Keep brotli on disk (<25 MiB CF limit)
+ * - Do NOT set Content-Encoding in _headers
+ * - Fetch bytes, brotli-decompress in-worker with brotli/decompress,
+ *   then instantiateWasm / importScripts via blob URL
  */
 
 /* eslint-disable no-restricted-globals */
 
-// Base URL for x2t files - hardcoded since blob URL workers can't determine origin
-const BASE_URL = self.location.origin + "/x2t-3/";
+let BASE_URL = `${self.location.origin}/x2t-5/`;
 
 let x2t: any = null;
 let initPromise: Promise<void> | null = null;
 
-/**
- * Initialize x2t module in Worker context
- */
+function isWasmMagic(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 4 &&
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x61 &&
+    bytes[2] === 0x73 &&
+    bytes[3] === 0x6d
+  );
+}
+
+function looksLikeJavaScript(bytes: Uint8Array): boolean {
+  if (bytes.length < 2) return false;
+  const head = String.fromCharCode(bytes[0], bytes[1], bytes[2] || 32);
+  return (
+    head.startsWith("//") ||
+    head.startsWith("va") ||
+    head.startsWith("(f") ||
+    head.startsWith('"u') ||
+    head.startsWith("'u")
+  );
+}
+
+/** Strip one layer of gzip if CF auto-compressed the on-disk brotli blob. */
+async function gunzipIfNeeded(buffer: ArrayBuffer): Promise<ArrayBuffer> {
+  const bytes = new Uint8Array(buffer);
+  // gzip magic 1f 8b
+  if (bytes.length < 3 || bytes[0] !== 0x1f || bytes[1] !== 0x8b) {
+    return buffer;
+  }
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("gzip-wrapped x2t asset but DecompressionStream missing");
+  }
+  const stream = new Blob([buffer])
+    .stream()
+    .pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).arrayBuffer();
+}
+
+function ensureBrotliDecoded(
+  buffer: ArrayBuffer,
+  kind: "wasm" | "js",
+): ArrayBuffer {
+  const bytes = new Uint8Array(buffer);
+  if (kind === "wasm" && isWasmMagic(bytes)) return buffer;
+  if (kind === "js" && looksLikeJavaScript(bytes)) return buffer;
+
+  let decoded: Uint8Array;
+  try {
+    decoded = brotliDecompress(bytes);
+  } catch (err) {
+    throw new Error(
+      `brotli decompress failed for x2t ${kind} (${buffer.byteLength} B, magic ${bytes[0]?.toString(16)} ${bytes[1]?.toString(16)} ${bytes[2]?.toString(16)} ${bytes[3]?.toString(16)}): ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
+  }
+  if (!decoded?.byteLength) {
+    throw new Error(`brotli decompress empty for x2t ${kind}`);
+  }
+  if (kind === "wasm" && !isWasmMagic(decoded)) {
+    throw new Error(
+      `decoded x2t wasm lacks \\0asm (got ${decoded[0]?.toString(16)} ${decoded[1]?.toString(16)} ${decoded[2]?.toString(16)} ${decoded[3]?.toString(16)})`,
+    );
+  }
+  return decoded.slice().buffer;
+}
+
+async function fetchDecoded(
+  url: string,
+  kind: "wasm" | "js",
+): Promise<ArrayBuffer> {
+  let res: Response;
+  try {
+    res = await fetch(url, { credentials: "omit", cache: "force-cache" });
+  } catch (err) {
+    try {
+      res = await fetch(url, { credentials: "same-origin", cache: "no-cache" });
+    } catch (err2) {
+      throw new Error(
+        `Failed to fetch ${url}: ${
+          err2 instanceof Error ? err2.message : String(err2)
+        }`,
+      );
+    }
+  }
+  if (!res.ok) {
+    throw new Error(`Failed to fetch ${url}: HTTP ${res.status}`);
+  }
+  const raw = await res.arrayBuffer();
+  const ungzipped = await gunzipIfNeeded(raw);
+  return ensureBrotliDecoded(ungzipped, kind);
+}
+
 async function initX2t(): Promise<void> {
   if (x2t) return;
-  // self.wasmBinaryFile = BASE_URL + "x2t.wasm";
 
-  const scriptUrl = BASE_URL + "x2t.js";
+  const scriptUrl = `${BASE_URL}x2t.js`;
+  const wasmUrl = `${BASE_URL}x2t.wasm`;
 
-  // fix .wasm loading
-  Object.assign(self, {
-    __filename: BASE_URL,
+  const wasmBinary = await fetchDecoded(wasmUrl, "wasm");
+  const jsBinary = await fetchDecoded(scriptUrl, "js");
+  const jsBlobUrl = URL.createObjectURL(
+    new Blob([jsBinary], { type: "application/javascript" }),
+  );
+
+  let markReady = () => {};
+  const ready = new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error(`x2t wasm init timed out (${wasmUrl})`));
+    }, 120_000);
+    let settled = false;
+    markReady = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      resolve();
+    };
+
+    (self as any).Module = {
+      wasmBinary,
+      locateFile: (path: string) =>
+        new URL(String(path).split("/").pop() || path, BASE_URL).href,
+      instantiateWasm(
+        imports: WebAssembly.Imports,
+        successCallback: (
+          instance: WebAssembly.Instance,
+          module: WebAssembly.Module,
+        ) => void,
+      ) {
+        WebAssembly.instantiate(wasmBinary, imports)
+          .then((result) => {
+            successCallback(result.instance, result.module);
+          })
+          .catch((err) => {
+            reject(
+              err instanceof Error
+                ? err
+                : new Error(`WebAssembly.instantiate failed: ${String(err)}`),
+            );
+          });
+        return {};
+      },
+      onRuntimeInitialized: () => markReady(),
+    };
   });
 
-  // Load x2t script in Worker context
-  importScripts(scriptUrl);
+  try {
+    importScripts(jsBlobUrl);
+  } catch (err) {
+    throw new Error(
+      `Failed to importScripts(${scriptUrl}): ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
+  } finally {
+    URL.revokeObjectURL(jsBlobUrl);
+  }
 
   x2t = (self as any).Module;
+  if (!x2t) {
+    throw new Error("x2t Module missing after importScripts");
+  }
 
-  // Wait for WASM runtime initialization
-  await new Promise<void>((resolve) => {
-    x2t.onRuntimeInitialized = () => resolve();
-  });
+  x2t.wasmBinary = wasmBinary;
+  x2t.locateFile = (path: string) =>
+    new URL(String(path).split("/").pop() || path, BASE_URL).href;
+  x2t.instantiateWasm = (
+    imports: WebAssembly.Imports,
+    successCallback: (
+      instance: WebAssembly.Instance,
+      module: WebAssembly.Module,
+    ) => void,
+  ) => {
+    WebAssembly.instantiate(wasmBinary, imports).then((result) => {
+      successCallback(result.instance, result.module);
+    });
+    return {};
+  };
 
-  // Create working directories
+  if ((x2t as { calledRun?: boolean }).calledRun) {
+    markReady();
+  }
+  await ready;
+
   try {
     x2t.FS.mkdir("/working");
     x2t.FS.mkdir("/working/media");
     x2t.FS.mkdir("/working/fonts");
     x2t.FS.mkdir("/working/themes");
   } catch (err) {
-    // Directories may already exist
     console.error("[x2t.worker] mkdir error:", err);
   }
 
-  console.log("[x2t.worker] Initialized successfully");
+  console.log("[x2t.worker] Initialized successfully", BASE_URL);
 }
 
-/**
- * Ensure x2t is initialized before conversion
- */
 async function ensureInit(): Promise<void> {
   if (!initPromise) {
-    initPromise = initX2t();
+    initPromise = initX2t().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
   }
   return initPromise;
 }
 
-// Auto-initialize on worker creation
-ensureInit().catch((err) => {
-  console.error("[x2t.worker] Auto-init failed:", err);
-});
-
-/**
- * Clean up temporary files after conversion
- */
 function cleanupFiles(files: string[]): void {
   for (const file of files) {
     try {
@@ -399,27 +557,41 @@ async function convert({
   return { output, media: outputMedia };
 }
 
-// Message types
-interface WorkerMessage {
-  id?: number;
-  type: "convert";
-  payload?: any;
+
+function serializeWorkerError(error: unknown): string {
+  if (error instanceof Error) return error.message || error.name;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return "Unknown worker error";
+  }
 }
 
-/**
- * Handle incoming messages from main thread
- */
+type WorkerMessage =
+  | { id?: number; type: "convert"; payload: X2tConvertParams }
+  | { id?: undefined; type: "init"; payload: { base: string } };
+
 self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
-  const { id, type, payload } = event.data;
+  const { id, type } = event.data;
+
+  if (type === "init") {
+    const { base } = event.data.payload;
+    if (!initPromise && base) {
+      BASE_URL = new URL(base, self.location.origin).href;
+      if (!BASE_URL.endsWith("/")) BASE_URL += "/";
+    }
+    ensureInit().catch((err) => {
+      console.error("[x2t.worker] Init failed:", serializeWorkerError(err));
+    });
+    return;
+  }
 
   try {
     switch (type) {
       case "convert": {
-        // Ensure x2t is initialized before conversion
         await ensureInit();
-        const result = await convert(payload);
-
-        // Use Transferable objects for zero-copy transfer
+        const result = await convert(event.data.payload);
         const transferables: Transferable[] = [];
         if (result.output) {
           transferables.push(result.output.buffer);
@@ -427,29 +599,28 @@ self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
         Object.values(result.media).forEach((m) =>
           transferables.push(m.buffer),
         );
-
         self.postMessage(
           { id, type: "convert:done", payload: result },
           { transfer: transferables },
         );
         break;
       }
-
       default:
         self.postMessage({
           id,
           type: "error",
-          error: `Unknown message type: ${type}`,
+          error: `Unknown message type: ${String(
+            (event.data as { type?: string }).type,
+          )}`,
         });
     }
   } catch (error) {
     self.postMessage({
       id,
       type: "error",
-      error: error instanceof Error ? error.message : String(error),
+      error: serializeWorkerError(error),
     });
   }
 };
 
-// Signal that worker is ready
 self.postMessage({ type: "ready" });
