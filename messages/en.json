@@ -361,6 +361,8 @@
   "SavedToR2Success": "Successfully saved to Cloudflare R2",
   "UntitledDocument": "Untitled Document",
   "FirstSaveFailed": "Save failed: ",
+  "OfficeSaveConvertFailed": "Failed to convert document for save: ",
+  "OfficeSaveTimeout": "Save timed out. Please try again.",
   "EditorStillLoading": "Editor is still loading, please wait...",
   "MarkdownDownloaded": "Markdown document downloaded to local",
   "CodeDownloaded": "Code file downloaded to local",

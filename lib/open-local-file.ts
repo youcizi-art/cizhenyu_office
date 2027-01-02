@@ -15,7 +15,7 @@ const OFFICE_EXTS = new Set([
 ]);
 
 export type OpenLocalFileResult =
-  | { ok: true; route: "/editor" | "/editor?local=1" }
+  | { ok: true; route: "/edit" | "/edit?local=1" }
   | { ok: false; reason: "unsupported" };
 
 export function isSupportedLocalFileName(fileName: string): boolean {
@@ -48,7 +48,7 @@ export async function openLocalFile(
       type: detected,
       content,
     });
-    return { ok: true, route: "/editor?local=1" };
+    return { ok: true, route: "/edit?local=1" };
   }
 
   if (detected === "other") {
@@ -56,5 +56,5 @@ export async function openLocalFile(
   }
 
   await server.open(file);
-  return { ok: true, route: "/editor" };
+  return { ok: true, route: "/edit" };
 }

@@ -55,7 +55,9 @@ export const useAppStore = create<AppState>()(
       // Settings Initial State
       language: LocaleExtend.Auto,
       theme: "theme-white",
-      plugins: "featured",
+      // External plugin CDN (v9) breaks under v10 kernel and triggers unload policy noise.
+      // Users can re-enable from Settings when a matching plugin host is available.
+      plugins: "none",
 
       // Settings Actions
       setState: (newState) => set((state) => ({ ...state, ...newState })),

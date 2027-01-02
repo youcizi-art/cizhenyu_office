@@ -167,6 +167,8 @@
   "CreateCategoryFailed": "無法建立類別：",
   "SavedToR2Success": "已成功儲存至 Cloudflare R2",
   "FirstSaveFailed": "首次保存失敗: ",
+  "OfficeSaveConvertFailed": "文件轉換失敗，無法儲存: ",
+  "OfficeSaveTimeout": "儲存逾時，請重試。",
   "LoadDocFailed": "無法載入文件：",
   "EditorStillLoading": "編輯器仍在載入中，請稍候……",
   "MarkdownDownloaded": "Markdown 文件已下載至本機",

@@ -13,7 +13,6 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import React, { useState, PropsWithChildren } from "react";
-import { useRouter } from "next/navigation";
 import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
@@ -21,9 +20,9 @@ import { useAuth } from "@/components/auth-guard";
 import { useEnterprise } from "@/components/enterprise/context/enterprise-auth-context";
 import { EnterpriseLoginDialog } from "@/components/enterprise/auth/enterprise-login-dialog";
 import { LogOut, Building2, Activity } from "lucide-react";
+import { openEditor } from "@/lib/client-asset-epoch";
 
 export function Header({ children }: PropsWithChildren<{ className?: string }>) {
-  const router = useRouter();
   const t = useExtracted();
   const { requiresPassword, isAuthenticated, handleLogout } = useAuth();
   const {
@@ -104,7 +103,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
         {quickActions.map((action) => (
           <button
             key={action.type}
-            onClick={() => router.push(`/editor?new=${action.type}`)}
+            onClick={() => openEditor(`new=${action.type}`)}
             className={cn(
               "p-2 rounded-lg transition-all duration-200 flex items-center justify-center cursor-pointer",
               action.color,

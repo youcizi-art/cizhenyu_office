@@ -241,14 +241,24 @@ function main() {
   console.log(`Turnstile ${reused ? "reused" : "created"}: ${sitekey}`);
 
   writeProductionLocal({
+    // Keep build-time key for any personal-gate UI leftovers; enterprise auth is D1 session.
     NEXT_PUBLIC_ACCESS_KEY: accessKey,
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: sitekey,
   });
 
   // Runtime secrets for Pages Functions
   putPagesSecret("TURNSTILE_SECRET_KEY", secret);
-  putPagesSecret("ACCESS_KEY", accessKey);
-  putPagesSecret("PASSWORD", accessKey);
+
+  // office-website-ltd is enterprise (D1). Do NOT push personal ACCESS_KEY/PASSWORD —
+  // that gate expects office_auth_token and breaks employee login (office_enterprise_session).
+  if (projectName !== "office-website-ltd") {
+    putPagesSecret("ACCESS_KEY", accessKey);
+    putPagesSecret("PASSWORD", accessKey);
+  } else {
+    console.log(
+      "Skipping ACCESS_KEY/PASSWORD for enterprise project (uses D1 session auth).",
+    );
+  }
 
   console.log("Deploy env ready.");
 }

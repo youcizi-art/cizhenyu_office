@@ -141,7 +141,7 @@ export function Sidebar({ pathname }: SidebarProps) {
                 const doc = getDocConfig(type);
                 const Icon = doc.icon;
                 return (
-                  <Link
+                  <a
                     key={type}
                     href={getNewUrl(type)}
                     className={cn(
@@ -160,7 +160,7 @@ export function Sidebar({ pathname }: SidebarProps) {
                     <span className="text-sm font-medium text-foreground dark:text-slate-200">
                       {label}
                     </span>
-                  </Link>
+                  </a>
                 );
               })}
             </div>

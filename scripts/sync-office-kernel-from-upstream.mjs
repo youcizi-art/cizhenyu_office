@@ -113,6 +113,54 @@ function seedQueue() {
     queue.add(`${dir}/${rel}`);
   }
 
+  // Runtime placeholders/cursors — required after editor boot; HTML crawl often misses them.
+  for (const name of [
+    "image.png",
+    "image_url.png",
+    "table.png",
+    "table_active.png",
+    "audio.png",
+    "video.png",
+    "smartart.png",
+    "smartart_active.png",
+    "chart.png",
+    "chart_active.png",
+  ]) {
+    queue.add(`${dir}/sdkjs/common/Images/placeholders/${name}`);
+  }
+  for (const name of [
+    "toc.png",
+    "toc_active.png",
+    "img.png",
+    "img_active.png",
+    "signature.png",
+  ]) {
+    queue.add(`${dir}/sdkjs/common/Images/content_controls/${name}`);
+  }
+  queue.add(`${dir}/sdkjs/common/Images/icons/anchor.png`);
+  queue.add(`${dir}/sdkjs/common/Images/fonts_thumbnail.png.bin`);
+  queue.add(`${dir}/sdkjs/common/Images/fonts_thumbnail_ea.png.bin`);
+  for (const name of [
+    "eyedropper",
+    "grab",
+    "grabbing",
+    "marker-format",
+    "move-border-horizontally",
+    "move-border-vertically",
+    "plus-copy",
+    "plus",
+    "select-table-cell",
+    "select-table-column",
+    "select-table-content",
+    "select-table-row",
+    "shape-copy",
+    "table-eraser",
+    "table-pen",
+    "text-copy",
+  ]) {
+    queue.add(`${dir}/sdkjs/common/Images/cursors/${name}.png`);
+  }
+
   const vendors = [
     "requirejs/require.js",
     "jquery/jquery.min.js",

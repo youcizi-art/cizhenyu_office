@@ -45,6 +45,12 @@ const requiredRelPaths = [
   "web-apps/apps/documenteditor/main/app.js",
   "web-apps/apps/spreadsheeteditor/main/app.js",
   "web-apps/apps/presentationeditor/main/app.js",
+  "sdkjs/common/Images/placeholders/image.png",
+  "sdkjs/common/Images/placeholders/smartart.png",
+  "sdkjs/common/Images/placeholders/table.png",
+  "sdkjs/common/Images/placeholders/chart.png",
+  "sdkjs/common/Images/fonts_thumbnail.png.bin",
+  "sdkjs/common/Images/fonts_thumbnail_ea.png.bin",
 ];
 
 const optionalRelPaths = [
@@ -149,6 +155,8 @@ if (!fs.existsSync(KERNEL_ROOT)) {
 }
 
 const x2tCandidates = [
+  path.join(PUBLIC_DIR, "x2t-5/x2t.wasm"),
+  path.join(PUBLIC_DIR, "x2t-4/x2t.wasm"),
   path.join(PUBLIC_DIR, "x2t-3/x2t.wasm"),
   path.join(PUBLIC_DIR, "x2t-1/x2t.wasm"),
   path.join(PUBLIC_DIR, "x2t/x2t.wasm"),
@@ -165,7 +173,7 @@ for (const wasm of x2tCandidates) {
   }
 }
 if (!foundX2t) {
-  errors.push("Missing converter wasm (expected public/x2t-3/x2t.wasm)");
+  errors.push("Missing converter wasm (expected public/x2t-5/x2t.wasm)");
 }
 
 if (fs.existsSync(OUT_DIR)) {

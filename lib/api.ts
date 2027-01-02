@@ -160,7 +160,11 @@ export async function logout(): Promise<void> {
  * 内部 API 请求辅助函数，自动拦截 401 触发未登录弹窗
  */
 async function fetchWithAuth(url: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(url, init);
+  const res = await fetch(url, {
+    credentials: "include",
+    ...init,
+    headers: init?.headers,
+  });
   if (res.status === 401) {
     handleUnauthorized();
     const err = await res.json().catch(() => ({}));

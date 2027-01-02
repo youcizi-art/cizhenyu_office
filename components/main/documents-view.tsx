@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { useExtracted } from "@/hooks/use-i18n";
 import {
   Files,
@@ -54,9 +53,9 @@ import {
   snapshotFromDoc,
 } from "@/components/editor/advanced-meta-panel";
 import { Category } from "@/lib/api";
+import { openEditor } from "@/lib/client-asset-epoch";
 
 export function DocumentsView() {
-  const router = useRouter();
   const t = useExtracted();
   usePageTitle(t({ id: "DocumentsPageTitle", message: "Documents — CIZHENYU Office" }));
 
@@ -265,7 +264,10 @@ export function DocumentsView() {
       // 其它文件打开详情弹窗，杜绝直接下载
       setFileDetailsDoc(targetDoc);
     } else {
-      router.push(`/editor?docId=${encodeURIComponent(targetDoc.id)}&type=${targetDoc.type}`);
+      // Full navigation + epoch query: soft SPA / CDN HTML HIT can keep broken x2t.
+      openEditor(
+        `docId=${encodeURIComponent(targetDoc.id)}&type=${targetDoc.type}`,
+      );
     }
   };
 

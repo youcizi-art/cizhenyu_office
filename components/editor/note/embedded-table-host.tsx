@@ -87,7 +87,7 @@ function EmbedBlockedState({
       <p className="text-sm text-muted-foreground max-w-sm">{message}</p>
       {tableFileId ? (
         <a
-          href={`/editor?id=${encodeURIComponent(tableFileId)}`}
+          href={`/edit?id=${encodeURIComponent(tableFileId)}`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
@@ -272,7 +272,7 @@ export function EmbeddedTableHost({ block, editor }: EmbeddedTableHostProps) {
           )}
           {tableFileId && (
             <a
-              href={`/editor?id=${encodeURIComponent(tableFileId)}`}
+              href={`/edit?id=${encodeURIComponent(tableFileId)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium hover:bg-muted transition-colors"

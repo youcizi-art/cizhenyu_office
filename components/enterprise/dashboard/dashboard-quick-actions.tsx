@@ -38,7 +38,7 @@ export function DashboardQuickActions({
   const handleCreateDocument = (
     type: "docx" | "xlsx" | "pptx" | "md" | "note" | "table" | "code"
   ) => {
-    router.push(getNewUrl(type));
+    window.location.assign(getNewUrl(type));
   };
 
   return (

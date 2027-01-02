@@ -12,8 +12,8 @@ import {
 } from "lucide-react";
 import { useExtracted } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store";
+import { openEditor } from "@/lib/client-asset-epoch";
 
 import type { Template } from "@/utils/templates";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -31,7 +31,6 @@ export function TemplateView({
   const [loadingTemplate, setLoadingTemplate] = useState<string | null>(null);
 
   const templates = initialTemplates;
-  const router = useRouter();
   const server = useAppStore((state) => state.server);
 
   const handleTemplateClick = async (tpl: Template) => {
@@ -40,7 +39,7 @@ export function TemplateView({
     try {
       const url = `/files/${encodeURIComponent(tpl.filename)}`;
       await server.openUrl(url, { fileType: tpl.type, fileName: tpl.filename });
-      router.push("/editor");
+      openEditor();
     } catch (err) {
       console.error("Failed to open template:", err);
     } finally {

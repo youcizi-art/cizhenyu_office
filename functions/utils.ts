@@ -79,11 +79,34 @@ export async function createAuthToken(secret: string): Promise<string> {
 
 /**
  * 校验请求的身份认证
+ *
+ * Enterprise (D1 bound): a valid `office_enterprise_session` is enough.
+ * Personal access-key gate: `office_auth_token` / Bearer HMAC against PASSWORD|ACCESS_KEY.
+ * If neither password nor enterprise DB is configured, allow (local/preview convenience).
  */
 export async function verifyAuth(request: Request, env: Env): Promise<boolean> {
+  // Enterprise edition: session cookie from employee login.
+  if (env.DB) {
+    try {
+      const { getEnterpriseSession } = await import("./lib/rbac");
+      const session = await getEnterpriseSession(request, env);
+      if (session) {
+        return true;
+      }
+    } catch (err) {
+      console.error("verifyAuth enterprise session check failed:", err);
+    }
+  }
+
   const configuredPassword = getConfiguredPassword(env);
   // 如果环境变量未配置密码，则默认无需认证（方便快速预览或本地免密测试）
+  // Enterprise with DB but no valid session still falls through here — if a
+  // password was mistakenly set on ltd, require access-key OR fail closed below.
   if (!configuredPassword) {
+    // Enterprise project without access-key: require enterprise session only.
+    if (env.DB) {
+      return false;
+    }
     return true;
   }
 

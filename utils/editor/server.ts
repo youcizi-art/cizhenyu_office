@@ -1,10 +1,57 @@
 import { OFFICE_KERNEL } from "@/functions/lib/office-kernel";
 import { converter } from "./x2t";
 import { MockSocket } from "./socket";
-import { User, Participant, AscSaveTypes, ServerOptions } from "./types";
+import {
+  AvsFileType,
+  User,
+  Participant,
+  AscSaveTypes,
+  ServerOptions,
+} from "./types";
 import { emptyDocx, emptyPdf, emptyPptx, emptyXlsx } from "./empty";
 import { getDocumentType, getFileExt, resolveOpenFileType } from "./utils";
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
+
+function resolveCanvasFormatFrom(fileType: string): number {
+  const documentType = getDocumentType(fileType);
+  if (documentType === "cell") return AvsFileType.AVS_FILE_CANVAS_SPREADSHEET;
+  if (documentType === "slide") return AvsFileType.AVS_FILE_CANVAS_PRESENTATION;
+  if (documentType === "pdf") return AvsFileType.AVS_FILE_CANVAS_PDF;
+  return AvsFileType.AVS_FILE_CANVAS_WORD;
+}
+
+function resolveFormatToFromExt(ext: string): number | undefined {
+  switch (ext.toLowerCase()) {
+    case "docx":
+      return AvsFileType.AVS_FILE_DOCUMENT_DOCX;
+    case "doc":
+      return AvsFileType.AVS_FILE_DOCUMENT_DOC;
+    case "odt":
+      return AvsFileType.AVS_FILE_DOCUMENT_ODT;
+    case "rtf":
+      return AvsFileType.AVS_FILE_DOCUMENT_RTF;
+    case "txt":
+      return AvsFileType.AVS_FILE_DOCUMENT_TXT;
+    case "xlsx":
+      return AvsFileType.AVS_FILE_SPREADSHEET_XLSX;
+    case "xls":
+      return AvsFileType.AVS_FILE_SPREADSHEET_XLS;
+    case "csv":
+      return AvsFileType.AVS_FILE_SPREADSHEET_CSV;
+    case "ods":
+      return AvsFileType.AVS_FILE_SPREADSHEET_ODS;
+    case "pptx":
+      return AvsFileType.AVS_FILE_PRESENTATION_PPTX;
+    case "ppt":
+      return AvsFileType.AVS_FILE_PRESENTATION_PPT;
+    case "odp":
+      return AvsFileType.AVS_FILE_PRESENTATION_ODP;
+    case "pdf":
+      return AvsFileType.AVS_FILE_CROSSPLATFORM_PDF;
+    default:
+      return undefined;
+  }
+}
 
 function mergeBuffers(buffers: Uint8Array[]) {
   const totalLength = buffers.reduce((acc, buffer) => acc + buffer.length, 0);
@@ -57,6 +104,7 @@ export class EditorServer {
   private saveHandler:
     | ((data: { buffer: Uint8Array; title: string; fileType: string }) => Promise<boolean | void>)
     | null = null;
+  private saveFailureHandler: ((error: Error) => void) | null = null;
   private forceDownloadNext: boolean = false;
 
   constructor(options: ServerOptions = {}) {
@@ -72,6 +120,10 @@ export class EditorServer {
       | null
   ) {
     this.saveHandler = handler;
+  }
+
+  setSaveFailureHandler(handler: ((error: Error) => void) | null) {
+    this.saveFailureHandler = handler;
   }
 
   setForceDownloadNext(force: boolean) {
@@ -427,16 +479,24 @@ export class EditorServer {
     const { id: key, send } = this;
     // console.log("[msg] server: ", u, key);
 
-    if (u.pathname.endsWith("/downloadas/" + key)) {
+    // Match /downloadas/{key} even if OnlyOffice key drifts slightly; prefer exact key.
+    if (u.pathname.includes("/downloadas/")) {
+      const pathKey = u.pathname.split("/downloadas/").pop()?.split("/")[0] || "";
+      if (pathKey && key && pathKey !== key) {
+        console.warn("downloadas key mismatch:", { pathKey, serverKey: key });
+      }
+
       const cmd = JSON.parse(u.searchParams.get("cmd") || "{}");
       const buffer = await req.arrayBuffer();
 
       console.log("downloadAs -> ", cmd, buffer);
 
-      const fileTo = "doc." + cmd.title.split(".").pop();
+      const titleExt = getFileExt(String(cmd.title || this.title || ""));
+      const outExt = (titleExt || this.fileType || "docx").toLowerCase();
+      const fileTo = `doc.${outExt}`;
       let formatTo = cmd.outputformat;
-      if (!formatTo && fileTo.endsWith(".pdf")) {
-        formatTo = 513;
+      if (!formatTo && outExt === "pdf") {
+        formatTo = AvsFileType.AVS_FILE_CROSSPLATFORM_PDF;
       }
 
       const download = async () => {
@@ -446,47 +506,83 @@ export class EditorServer {
           fileFrom = "from.pdf";
         }
 
-        let { output } = await converter.convert({
-          data: input.buffer,
-          fileFrom: fileFrom,
-          fileTo: fileTo,
-          formatTo: formatTo,
-          media: Object.fromEntries(this.fsMap),
-        });
-        if (!output && cmd.format == "pdf") {
-          output = input;
+        // Editor.bin → OOXML requires an explicit canvas formatFrom.
+        // Without it, x2t v10 often returns empty output or hangs.
+        let resolvedFormatTo =
+          typeof formatTo === "number" ? formatTo : resolveFormatToFromExt(outExt);
+        if (!resolvedFormatTo && outExt === "pdf") {
+          resolvedFormatTo = AvsFileType.AVS_FILE_CROSSPLATFORM_PDF;
         }
-        if (!output) {
-          console.error("Conversion failed");
-          // TODO: error message
+        const formatFrom =
+          fileFrom === "from.bin"
+            ? resolveCanvasFormatFrom(this.fileType || outExt)
+            : undefined;
+
+        // Only pass embedded media; Editor.bin itself is the convert input body.
+        const media = Object.fromEntries(
+          [...this.fsMap.entries()].filter(([mediaKey]) =>
+            mediaKey.startsWith("media/"),
+          ),
+        );
+
+        try {
+          // Copy into a tight ArrayBuffer — transferring input.buffer can include
+          // unrelated bytes when Uint8Array is a view into a larger buffer.
+          const data = input.slice().buffer as ArrayBuffer;
+          let { output } = await converter.convert({
+            data,
+            fileFrom,
+            fileTo,
+            formatFrom,
+            formatTo: resolvedFormatTo,
+            media,
+          });
+          if (!output && cmd.format == "pdf") {
+            output = input;
+          }
+          if (!output) {
+            const err = new Error("Conversion failed");
+            console.error(err);
+            this.forceDownloadNext = false;
+            this.saveFailureHandler?.(
+              err instanceof Error ? err : new Error(String(err)),
+            );
+            return { status: "error" };
+          }
+          const outputBuffer = new Uint8Array(output);
+
+          // Prefer cloud save unless the user explicitly requested local download.
+          if (!this.forceDownloadNext && this.saveHandler) {
+            const handled = await this.saveHandler({
+              buffer: outputBuffer,
+              title: cmd.title || this.title || "document." + this.fileType,
+              fileType: this.fileType,
+            });
+            if (handled !== false) {
+              return { status: "ok" };
+            }
+          }
+
+          this.forceDownloadNext = false;
+
+          const blob = new Blob([outputBuffer]);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = cmd.title || "document." + this.fileType;
+          a.click();
+          URL.revokeObjectURL(url);
+
+          return { status: "ok" };
+        } catch (e) {
+          const err = e instanceof Error ? e : new Error(String(e));
+          console.error("downloadAs convert error:", err);
+          this.forceDownloadNext = false;
+          this.saveFailureHandler?.(
+            err instanceof Error ? err : new Error(String(err)),
+          );
           return { status: "error" };
         }
-        const outputBuffer = new Uint8Array(output);
-
-        // 如果配置了云端保存处理器且不是强制下载，则优先走云端保存
-        if (!this.forceDownloadNext && this.saveHandler) {
-          const handled = await this.saveHandler({
-            buffer: outputBuffer,
-            title: cmd.title || this.title || "document." + this.fileType,
-            fileType: this.fileType,
-          });
-          if (handled !== false) {
-            return { status: "ok" };
-          }
-        }
-
-        // 恢复重置强制下载标记
-        this.forceDownloadNext = false;
-
-        const blob = new Blob([outputBuffer]);
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = cmd.title || "document." + this.fileType;
-        a.click();
-        URL.revokeObjectURL(url);
-
-        return { status: "ok" };
       };
 
       let result = {
@@ -552,7 +648,7 @@ export class EditorServer {
       });
     }
 
-    if (u.pathname == "/plugins.json") {
+    if (u.pathname == "/plugins.json" || u.pathname.endsWith("/plugins.json")) {
       const state = this.options.getState?.();
       if (state?.plugins == "none") {
         return Response.json({ url: "", pluginsData: [], autostart: [] });
@@ -560,6 +656,7 @@ export class EditorServer {
       if (state?.plugins == "all") {
         return Response.json(getPluginsData(allPlugins));
       }
+      // featured/all both depend on pluginsBase; empty base → no external CDN plugins
       return Response.json(getPluginsData(featuredPlugins));
     }
 

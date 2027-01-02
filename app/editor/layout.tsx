@@ -1,16 +1,10 @@
-import type { Metadata } from "next";
-import { PropsWithChildren } from "react";
+import type { ReactNode } from "react";
 
-export const metadata: Metadata = {
-  title: "Document Editor — CIZHENYU Office",
-  description:
-    "Edit Word, Excel, and PowerPoint files directly in your browser. No upload, no server — fully private.",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
-
-export default function Layout({ children }: PropsWithChildren<unknown>) {
-  return <>{children}</>;
+/** Minimal layout so /editor redirect is not wrapped in the heavy office shell. */
+export default function EditorLegacyLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return children;
 }

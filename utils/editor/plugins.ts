@@ -1,4 +1,7 @@
-export const pluginsBase = "https://office-plugins.ziziyi.com/v9/sdkjs-plugins";
+// Keep empty by default for CF-hosted v10 kernel. External v9 plugin hosts
+// (e.g. office-plugins.ziziyi.com) cause unload Permissions-Policy noise and
+// version skew. Reintroduce a same-origin plugin tree before enabling "featured".
+export const pluginsBase: string = "";
 
 export const allPlugins = [
   "ai",
@@ -63,13 +66,17 @@ export const featuredPlugins = [
 ];
 
 export function getPluginConfigUrl(name: string) {
-  return `${pluginsBase}/${name}/config.json`;
+  if (!pluginsBase) return "";
+  return `${pluginsBase.replace(/\/$/, "")}/${name}/config.json`;
 }
 
 export function getPluginsData(list: string[]) {
+  if (!pluginsBase) {
+    return { url: "", pluginsData: [], autostart: [] };
+  }
   return {
     url: "",
-    pluginsData: list.map(getPluginConfigUrl),
+    pluginsData: list.map(getPluginConfigUrl).filter(Boolean),
     autostart: [],
   };
 }

@@ -13,30 +13,9 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   async headers() {
-    return [
-      {
-        source: "/x2t-3/x2t.wasm",
-        headers: [
-          {
-            key: "Content-Encoding",
-            value: "br",
-          },
-        ],
-      },
-      {
-        source: "/x2t-:suffix/:path*",
-        headers: [
-          {
-            key: "Content-Encoding",
-            value: "br",
-          },
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31556952, immutable",
-          },
-        ],
-      },
-    ];
+    // output: "export" ignores this at runtime; public/_headers is the
+    // Cloudflare Pages source of truth (Content-Encoding: br for x2t).
+    return [];
   },
 };
 
